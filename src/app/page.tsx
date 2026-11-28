@@ -23,6 +23,7 @@ import { loadJobConnect } from '@/lib/jobConnect';
 import { internalApplied } from '@/lib/internalApplied';
 import { goldReadyCount } from '@/lib/goldCount';
 import { warmTodayCount } from '@/lib/warmCount';
+import { loadClients } from '@/lib/clients';
 
 export const dynamic = 'force-dynamic';
 
@@ -103,6 +104,14 @@ export default async function Dashboard({
     .is('contacted_at', null).is('skipped_at', null);
   // 26.11.2026: גם חברות עם משרה פתוחה ובלי איש קשר, ראה src/lib/jobConnect.
   const jobConnect = await loadJobConnect(sb);
+  // 28.11.2026, שאול: "כל המידע של מטלות להיום עובר לדף הבית". אותו חישוב בדיוק כמו שהיה במסך המטלות:
+  // לקוחות שמחכים לך לפי סוג, כמו בטבלת הלקוחות, ובסדר דחיפות.
+  const cl = await loadClients(sb);
+  const waitList = (g: string) => cl.clients.filter((c) => c.group === g && !!c.next && !c.next.startsWith('מחכה'));
+  const waitIn = (g: 'recruiter' | 'dev' | 'other') => (cl.error ? null : waitList(g).length);
+  const repliedIn = (g: string) => waitList(g).filter((c) => c.urgent).length;
+  const taskTotal = (waitIn('recruiter') ?? 0) + (waitIn('dev') ?? 0) + (waitIn('other') ?? 0) + (acceptedWaiting ?? 0) + (warmToday ?? 0)
+    + Math.min(jobConnect.left, jobConnect.rows.length) + reachLeft;
   // 15.11.2026: "יש לי תחושה שהגשתי כבר למשרות האלו". אותה משרה מלוח אחר
   // היא כתובת אחרת, ולכן מזהה לבדו לא תופס אותה. ראה priorApplication.ts.
   const priorIdx = applied.idx;
@@ -441,6 +450,44 @@ export default async function Dashboard({
           את הרווח שהוא סימן באדום. */}
       {/* 23.11.2026, שאול: "זה צריך להיות חלק מהמטה ולהחזיק את מספר הפריטים שמחכים".
           היה כפתור רחב מעל הרשימה, ועכשיו אריח כמו השאר ועם המספר. */}
+      <p className="screen-note"><b>מטלות להיום</b>{taskTotal > 0 ? ` · נשארו ${taskTotal} פעולות, מסודרות לפי דחיפות` : ' · אין כרגע מטלות פתוחות'}. כל אריח מוביל למסך שמציג בדיוק את מה שהוא סופר.</p>
+      <Link className="radar-tile" href="/clients?waiting=1&group=recruiter" prefetch>
+        <span className="rt-t">
+          <b>לקוחות: מגייסות ו-HR שמחכים לך ←</b>
+          <span>{waitIn('recruiter') === 0 ? 'אין כרגע מי שמחכה לך' : 'הצעד הבא ברשימת הלקוחות'}{repliedIn('recruiter') ? ` · מהם ${repliedIn('recruiter')} ענו לך` : ''}</span>
+        </span>
+        <span className="rt-n">{waitIn('recruiter') ?? '←'}</span>
+      </Link>
+
+      <Link className="radar-tile" href="/clients?waiting=1&group=dev" prefetch>
+        <span className="rt-t">
+          <b>לקוחות: מנהלי פיתוח שמחכים לך ←</b>
+          <span>{waitIn('dev') === 0 ? 'אין כרגע מי שמחכה לך' : 'הצעד הבא ברשימת הלקוחות'}{repliedIn('dev') ? ` · מהם ${repliedIn('dev')} ענו לך` : ''}</span>
+        </span>
+        <span className="rt-n">{waitIn('dev') ?? '←'}</span>
+      </Link>
+
+      <Link className="radar-tile" href="/clients?waiting=1&group=other" prefetch>
+        <span className="rt-t">
+          <b>לקוחות: אחרים שמחכים לך ←</b>
+          <span>{waitIn('other') === 0 ? 'אין כרגע מי שמחכה לך' : 'הצעד הבא ברשימת הלקוחות'}{repliedIn('other') ? ` · מהם ${repliedIn('other')} ענו לך` : ''}</span>
+        </span>
+        <span className="rt-n">{waitIn('other') ?? '←'}</span>
+      </Link>
+
+      {/* 24.11.2026, שאול: "מי אישר אותי", מתחת למכרים. */}
+      <Link className="radar-tile" href="/clients" prefetch>
+        <span className="rt-t">
+          <b>מי אישר אותי ←</b>
+          <span>
+            {acceptedWaiting === null ? 'מי שאישר את בקשת החברות שלך'
+              : acceptedWaiting === 0 ? 'אין כרגע מי שאישר וממתין לקורות חיים'
+              : 'אישרו חברות, ומחכים להודעה עם קורות החיים'}
+          </span>
+        </span>
+        <span className="rt-n">{acceptedWaiting ?? '←'}</span>
+      </Link>
+
       <Link className="radar-tile" href="/warm?tab=today" prefetch>
         <span className="rt-t">
           <b>מכרים: מה לעשות היום ←</b>
@@ -451,19 +498,6 @@ export default async function Dashboard({
           </span>
         </span>
         <span className="rt-n">{warmToday ?? '←'}</span>
-      </Link>
-
-      {/* 24.11.2026, שאול: "מי אישר אותי", מתחת למכרים. */}
-      <Link className="radar-tile" href="/warm?tab=invites" prefetch>
-        <span className="rt-t">
-          <b>מי אישר אותי ←</b>
-          <span>
-            {acceptedWaiting === null ? 'מי שאישר את בקשת החברות שלך'
-              : acceptedWaiting === 0 ? 'אין כרגע מי שאישר וממתין לקורות חיים'
-              : 'אישרו חברות, ומחכים להודעה עם קורות החיים'}
-          </span>
-        </span>
-        <span className="rt-n">{acceptedWaiting ?? '←'}</span>
       </Link>
 
       {/* 20.11.2026: חברות זהב, המסך העיקרי. נוסף לשאר ולא במקומו. */}

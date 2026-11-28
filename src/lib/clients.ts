@@ -258,7 +258,9 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     for (const c of out) if (c.companyKey) byCo.set(c.companyKey, [...(byCo.get(c.companyKey) ?? []), c.id]);
     const feed: FeedItem[] = [];
     for (const [k, m] of jobsByCo) for (const j of m.values()) {
-      if (j.applied || j.closed) continue;
+      // 28.11.2026, שאול: משרה שכבר הוגשה ונמצאת בתהליך נשארת מוצגת, מוחשכת, כדי שיבין שהיא בטיפול. רק הגשות מ-30 הימים האחרונים.
+      if (j.closed) continue;
+      if (j.applied && (j.appliedDays === null || j.appliedDays > 30)) continue;
       feed.push({ job: j, key: k, company: j.company || 'ללא שם חברה', clientIds: byCo.get(k) ?? [] });
     }
     const day = (j: ClientJob) => new Date(j.posted ? `${j.posted}T00:00:00` : (j.seenAt ?? 0)).setHours(0, 0, 0, 0);

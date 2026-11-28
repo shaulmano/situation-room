@@ -226,3 +226,7 @@
 /* בלוק "מחכה לך עכשיו" בראש הלקוחות (28.11.2026) */
 .hx-now{border-color:var(--crit);margin-bottom:14px}
 .hx-tag.red{background:var(--crit-wash);color:var(--crit)}
+/* משרה שהוגשה ונמצאת בתהליך: מוחשכת (28.11.2026) */
+.hx-proc{opacity:.58;background:var(--line-soft)}
+.hx-proc:hover{opacity:.9}
+.hx-grp a .hx-cnt.plain{background:rgba(255,255,255,.16);color:#DCE4EC}

@@ -12,7 +12,8 @@ const GROUPS: { title: string; items: { href: string; label: string; tip: string
   { title: 'עבודה', items: [
     { href: '/', label: 'דף הבית', tip: 'סיכום היום ומשרות חדשות' },
     { href: '/clients', label: 'לקוחות', tip: 'כל המגייסות, ה-HR ומנהלי הפיתוח, והמשרות בחברות שלהם. משם עובדים' },
-    { href: '/today', label: 'מטלות להיום', tip: 'מה מחכה לך היום, לפי הסדר' },
+    { href: '/with-friends', label: 'משרות עם חברים', tip: 'משרות בחברות שיש בהן לפחות חבר אחד בלינקדאין. משרה שכבר הוגשה מוחשכת' },
+    { href: '/no-friends', label: 'משרות ללא חברים', tip: 'משרות בחברות שאין בהן אף חבר בלינקדאין' },
     { href: '/replies', label: 'תשובות', tip: 'מי ענה לך ומה כתב, עם תשובה מוצעת' },
     { href: '/warm', label: 'מכרים', tip: 'מכרים בחברות שיש בהן משרה, ופנייה אליהם' },
     { href: '/connect', label: 'בקשות חברות', tip: 'חברות עם משרה פתוחה שאין בהן איש קשר: בקשת חברות לפי משרה' },
@@ -82,7 +83,7 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
       if (path.startsWith('/login') || path.startsWith('/auth')) return;
       fetch('/api/nav-counts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (dead || !d) return;
-        setCounts({ '/clients': d.urgent ?? 0, urgent: d.replied ?? 0 });
+        setCounts({ '/clients': d.urgent ?? 0, urgent: d.replied ?? 0, '/with-friends': d.jobsWith ?? 0, '/no-friends': d.jobsWithout ?? 0 });
       }).catch(() => {});
     };
     load();
@@ -104,7 +105,7 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
             <div key={g.title} className="hx-grp">
               <div className="hx-gt">{g.title}</div>
               {g.items.map((i) => (
-                <Link key={i.href} href={i.href} title={i.tip} className={(on(i.href) ? 'on' : '') + (counts[i.href] > 0 ? (i.href === '/clients' && counts.urgent > 0 ? ' wait red' : ' wait') : '')}>{i.label}{counts[i.href] > 0 && <b className={'hx-cnt' + (i.href === '/clients' && counts.urgent > 0 ? ' red' : '')} title={counts.urgent > 0 ? `${counts['/clients']} דחופים: מי שענה לך ומי שאישר חברות וממתין למכתב` : 'מי שאישר חברות וממתין למכתב'}>{counts[i.href]}</b>}</Link>
+                <Link key={i.href} href={i.href} title={i.tip} className={(on(i.href) ? 'on' : '') + (i.href === '/clients' && counts[i.href] > 0 ? (counts.urgent > 0 ? ' wait red' : ' wait') : '')}>{i.label}{counts[i.href] > 0 && <b className={'hx-cnt' + (i.href === '/clients' && counts.urgent > 0 ? ' red' : i.href === '/clients' ? '' : ' plain')} title={i.href !== '/clients' ? 'משרות שעוד לא הוגשו אליהן' : counts.urgent > 0 ? `${counts['/clients']} דחופים: מי שענה לך ומי שאישר חברות וממתין למכתב` : 'מי שאישר חברות וממתין למכתב'}>{counts[i.href]}</b>}</Link>
               ))}
             </div>
           ))}

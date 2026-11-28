@@ -1,4 +1,5 @@
 'use client';
+import { peopleAtCompanyHref } from '@/lib/contacts';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { STAGES, SILENT_LIMIT, CLOSED_NOTE, type Client, type ClientJob, type FeedItem } from '@/lib/clients';
@@ -283,9 +284,9 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf }: 
   const ds = rows.map((f) => f.job.posted ?? f.job.seenAt ?? '').filter(Boolean).sort();
   return (
     <div className="hx-card hx-table">
-      <div className="hx-cnt">מציג <b>{Math.min(shown, rows.length)}</b> מתוך <b>{rows.length}</b> משרות פתוחות</div>
+      <div className="hx-cnt">מציג <b>{Math.min(shown, rows.length)}</b> מתוך <b>{rows.length}</b> משרות · {rows.filter((f) => !f.job.applied).length} לטיפול, {rows.filter((f) => f.job.applied).length} בתהליך</div>
       <div className="hx-note">
-        מסודר מהחדש לישן לפי תאריך הפרסום, ובתוך אותו יום לפי מועד הכניסה למערכת. משרות פתוחות ולא מוגשות מ-30 הימים האחרונים.
+        מסודר מהחדש לישן לפי תאריך הפרסום, ובתוך אותו יום לפי מועד הכניסה למערכת. משרות פתוחות מ-30 הימים האחרונים. משרה שהוגשה אליה ב-30 הימים האחרונים ועוד פעילה נשארת, מוחשכת ועם השלב שלה.
         {ds.length ? ` מהחדשה (${jobAge(ds[ds.length - 1].slice(0, 10), null)?.label}) עד הישנה (${jobAge(ds[0].slice(0, 10), null)?.label}).` : ''}
         {' '}{rows.filter((f) => f.job.priorApplied !== null).length} מסומנות "כבר הגשת לאותה משרה" (אותה חברה ואותה כותרת, מלוח אחר). אין כאן מצב משלו: כל פעולה נרשמת על אותה משרה ועל אותו לקוח כמו במסך "לפי לקוח", והמסך ההוא מתעדכן איתה.
         {filterNote || s ? ` סינון פעיל:${filterNote}${s ? ` חיפוש "${q.trim()}".` : ''}` : ' אין סינון פעיל.'}
@@ -296,9 +297,10 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf }: 
         const entered = enteredLabel(j.seenAt);
         const cs = f.clientIds.map((id) => byId.get(id)).filter(Boolean) as Client[];
         return (
-          <div key={j.dk} className={"hx-rowwrap" + (j.priorApplied !== null ? " hx-prior" : "")}>
+          <div key={j.dk} className={"hx-rowwrap" + (j.priorApplied !== null ? " hx-prior" : "") + (j.applied ? " hx-proc" : "")}>
             <div className="hx-job">
               <div className="hx-jt"><b>{j.title}</b><span>{f.company}{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
+                {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
                 {entered && <em className={'hx-tag' + (entered.fresh ? '' : ' gray')} title="מתי הסריקה הכניסה את המשרה לחדר המצב. זה לא תאריך הפרסום.">{entered.text}</em>}
                 {j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה{j.priorApplied ? ` ב-${new Date(j.priorApplied).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ''}</em>}
               </div>
@@ -307,13 +309,14 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf }: 
                 <StepButtons j={j} friends={cs[0] ? friendsOf(cs[0]) : []} />
               </div>
             </div>
-            {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). המשרה מופיעה גם ב"חברות בלי איש קשר".</div>}
+            {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). {f.company !== 'ללא שם חברה' && <a className="hx-b" title="חיפוש אנשים בחברה בלינקדאין, בלשונית חדשה" href={peopleAtCompanyHref(f.company, j.title) ?? undefined} target="_blank" rel="noreferrer">חפש מגייסים</a>}</div>}
             {cs.map((c) => (
               <div key={c.id} className="hx-jc">
                 <b>{c.name || '(ללא שם)'}</b>
                 <span className="mut">{c.title ?? ''}</span>
                 <span className={'hx-pill ' + c.status}>{SL[c.status]}</span>
-                {c.next && /^(לשלוח|פנה ישירות)/.test(c.next)
+                {j.applied ? <span className="mut">{c.next ?? '—'}</span>
+                  : c.next && /^(לשלוח|פנה ישירות)/.test(c.next)
                   ? <button className="hx-nbtn" title="פותח נוסח מוכן על המשרה הזאת, ושלחתי או לא לפנות" onClick={() => setAct(act === c.id + j.dk ? null : c.id + j.dk)}>{c.next}</button>
                   : <span className="mut">{c.next ?? '—'}</span>}
                 {!j.applied && c.kind !== 'prior' && !(c.next && /^(לשלוח|פנה ישירות)/.test(c.next)) && (
@@ -331,7 +334,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf }: 
   );
 }
 
-export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[]; initial?: { waiting?: boolean; replied?: boolean; group?: Group } }) {
+export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; group?: Group } }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   // 27.11.2026, שאול: "מעבר בין טאב לטאב בסימון משאיר את אותם פרטים". הרענון מהשרת לוקח כחמש שניות,
@@ -372,7 +375,7 @@ export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[
   }
   const refresh = () => { start(() => router.refresh()); };
   const clients = useMemo(() => props.clients.slice(), [props.clients, ver]);
-  const feed = useMemo(() => props.feed.filter((f) => !f.job.applied && !f.job.closed), [props.feed, ver]);
+  const feed = useMemo(() => props.feed.filter((f) => !f.job.closed), [props.feed, ver]);
   return (
     <Refresh.Provider value={refresh}><Local.Provider value={local}>
       {pending && <div className="hx-toast">נשמר. מרענן את הרשימה…</div>}
@@ -387,7 +390,7 @@ export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[
   );
 }
 
-function Inner({ clients, feed, initial }: { clients: Client[]; feed: FeedItem[]; initial?: { waiting?: boolean; replied?: boolean; group?: Group } }) {
+function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; group?: Group } }) {
   const [group, setGroup] = useState<Group | 'all'>(initial?.group ?? 'all');
   const [status, setStatus] = useState<'all' | keyof typeof SL>('all');
   const [withJob, setWithJob] = useState(false);
@@ -403,10 +406,12 @@ function Inner({ clients, feed, initial }: { clients: Client[]; feed: FeedItem[]
   const [shown, setShown] = useState(40);
   const [newOnly, setNewOnly] = useState(false);
   const [jstatus, setJstatus] = useState<'all' | keyof typeof SL | 'noclient'>('all');
-  const [mode, setModeRaw] = useState<'clients' | 'jobs'>('clients');
+  const [modeState, setModeRaw] = useState<'clients' | 'jobs'>('clients');
+  // בשני הטאבים החדשים (עם חברים, ללא חברים) המסך הוא תמיד רשימת משרות. במסך הלקוחות הוא תמיד רשימת לקוחות.
+  const mode: 'clients' | 'jobs' = page === 'clients' ? 'clients' : 'jobs';
+  const [proc, setProc] = useState<'all' | 'open' | 'process'>('all');
   // הרענון אחרי שמירה טוען את המסך מחדש, והתצוגה חזרה ל"לפי לקוח" באמצע עבודה. זוכרים בלשונית.
-  useEffect(() => { try { if (sessionStorage.getItem('crm-mode') === 'jobs') setModeRaw('jobs'); } catch {} }, []);
-  const setMode = (m: 'clients' | 'jobs') => { setModeRaw(m); try { sessionStorage.setItem('crm-mode', m); } catch {} };
+    const setMode = (m: 'clients' | 'jobs') => { setModeRaw(m); try { sessionStorage.setItem('crm-mode', m); } catch {} };
 
   /** מי שמכירים בחברה של הלקוח: מגייסים ו-HR קודם, כי דרכם מגישים. */
   const friendsOf = (c: Client) => (!c.companyKey ? [] : clients.filter((x) => x.kind === 'contact' && x.companyKey === c.companyKey)
@@ -453,12 +458,17 @@ function Inner({ clients, feed, initial }: { clients: Client[]; feed: FeedItem[]
     const stt: keyof typeof SL | 'noclient' = cs.length === 0 ? 'noclient' : cs.some((c) => c.status === 'friend') ? 'friend' : cs.some((c) => c.status === 'requested') ? 'requested' : 'none';
     return (g === 'all' || grp === g) && (st === 'all' || stt === st);
   };
+  // "חבר" הוא לפחות איש אחד בחברה שהוא חבר בלינקדאין (28.11.2026, שאול: "חבר 1 ומעלה").
+  const hasFriend = (f: FeedItem) => f.clientIds.some((id) => clientById.get(id)?.status === 'friend');
+  const pageFeed = useMemo(() => page === 'with' ? feed.filter(hasFriend) : page === 'without' ? feed.filter((f) => !hasFriend(f)) : feed, [feed, page, clientById]);
+  const pfit = (f: FeedItem, p: 'all' | 'open' | 'process') => p === 'all' || (p === 'open' ? !f.job.applied : f.job.applied);
   const isNew = (f: FeedItem) => !!f.job.seenAt && Date.now() - Date.parse(f.job.seenAt) < 3 * 864e5;
-  const newCount = feed.filter(isNew).length;
-  const jfeed = useMemo(() => feed.filter((f) => (!newOnly || isNew(f)) && jfit(f, jobGroup, jstatus)), [feed, jobGroup, jstatus, clientById, newOnly]);
-  const base = newOnly ? feed.filter(isNew) : feed;
-  const jgCount = (g: 'all' | Group | 'none') => base.filter((f) => jfit(f, g, jstatus)).length;
-  const jsCount = (st: 'all' | keyof typeof SL | 'noclient') => base.filter((f) => jfit(f, jobGroup, st)).length;
+  const newCount = feed.filter((f) => isNew(f) && !f.job.applied).length;
+  const jfeed = useMemo(() => pageFeed.filter((f) => (!newOnly || isNew(f)) && pfit(f, proc) && jfit(f, jobGroup, jstatus)), [pageFeed, jobGroup, jstatus, clientById, newOnly, proc]);
+  const base = (newOnly ? pageFeed.filter(isNew) : pageFeed);
+  const jgCount = (g: 'all' | Group | 'none') => base.filter((f) => pfit(f, proc) && jfit(f, g, jstatus)).length;
+  const jsCount = (st: 'all' | keyof typeof SL | 'noclient') => base.filter((f) => pfit(f, proc) && jfit(f, jobGroup, st)).length;
+  const procCount = (p: 'all' | 'open' | 'process') => base.filter((f) => pfit(f, p) && jfit(f, jobGroup, jstatus)).length;
   const cnt = (k: 'none' | 'requested' | 'friend') => inGroup.filter((c) => passes(c, { status: k })).length;
   const groupCount = (g: Group | 'all') => clients.filter((c) => (g === 'all' || c.group === g) && passes(c)).length;
   const total = cnt('none') + cnt('requested') + cnt('friend') || 1;
@@ -546,7 +556,6 @@ function Inner({ clients, feed, initial }: { clients: Client[]; feed: FeedItem[]
         {nowList.map((c) => renderRow(c, true))}
       </div>
       <div className="hx-kpis">
-        <button className={'hx-kpi hx-kpib'} style={{ gridColumn: '1 / -1' }} title="משרות שנכנסו לחדר המצב ב-3 הימים האחרונים (72 שעות), מהחדשה לישנה. פותח את תצוגת לפי משרה" onClick={() => { go(); setNewOnly(true); setMode('jobs'); setShown(40); }}><small>משרות חדשות מהסריקה (3 ימים)</small><b>{newCount}</b></button>
         <button className={'hx-kpi hx-kpib' + (!withJob && !onlyWaiting && !onlyApplied && !onlyReplied && status === 'all' && !q && group === 'all' ? ' on' : '')} title="מנקה את כל הסינונים ומציג את כל הלקוחות" onClick={() => { setGroup('all'); setWithJob(false); setOnlyWaiting(false); setOnlyApplied(false); setOnlyReplied(false); setStatus('all'); setQ(''); go(); setShown(40); }}><small>כל הלקוחות</small><b>{clients.length}</b></button>
         <button className={'hx-kpi hx-kpib' + (withJob ? ' on' : '')} title="הצג רק לקוחות שיש משרה פתוחה בחברה שלהם. לחיצה נוספת מבטלת" onClick={() => tile('job')}><small>עם משרה פתוחה</small><b>{clients.filter(hasOpen).length}</b></button>
         <button className={'hx-kpi warn hx-kpib' + (onlyWaiting ? ' on' : '')} title="הצג רק מי שמחכה לפעולה שלך. לחיצה נוספת מבטלת" onClick={() => tile('wait')}><small>מחכים לפעולה שלך</small><b>{waiting}</b></button>
@@ -572,11 +581,18 @@ function Inner({ clients, feed, initial }: { clients: Client[]; feed: FeedItem[]
       <div className="hx-card hx-filters">
         <input className="hx-search" placeholder="חיפוש לפי שם, חברה, תפקיד או משרה…" value={q}
           onChange={(e) => { setQ(e.target.value); setShown(40); }} />
-        <div className="hx-chips"><span className="lab">תצוגה</span>
-          <button className={mode === 'clients' ? 'on' : ''} title="רשימת הלקוחות, ומשרות כל אחד מהם" onClick={() => { go(); setNewOnly(false); setMode('clients'); setShown(40); }}>לפי לקוח {clients.length}</button>
-          <button className={mode === 'jobs' && !newOnly ? 'on' : ''} title="כל המשרות הפתוחות מהחדשה לישנה, ובכל אחת הלקוחות בחברה שלה" onClick={() => { go(); setNewOnly(false); setMode('jobs'); setShown(40); }}>לפי משרה {feed.length}</button>
-          <button className={mode === 'jobs' && newOnly ? 'on' : ''} title="רק משרות שנכנסו לחדר המצב ב-3 הימים האחרונים (72 שעות), מהחדשה לישנה" onClick={() => { go(); setNewOnly(true); setMode('jobs'); setShown(40); }}>חדשות {newCount}</button>
+        {page !== 'clients' && (<>
+        <div className="hx-chips"><span className="lab">זמן</span>
+          <button className={!newOnly ? 'on' : ''} title="כל המשרות מ-30 הימים האחרונים" onClick={() => { setNewOnly(false); go(); setShown(40); }}>הכול {base.length === 0 && !newOnly ? 0 : pageFeed.filter((f) => pfit(f, proc) && jfit(f, jobGroup, jstatus)).length}</button>
+          <button className={newOnly ? 'on' : ''} title="רק משרות שנכנסו לחדר המצב ב-3 הימים האחרונים (72 שעות)" onClick={() => { setNewOnly(true); go(); setShown(40); }}>חדשות {pageFeed.filter((f) => isNew(f) && pfit(f, proc) && jfit(f, jobGroup, jstatus)).length}</button>
         </div>
+        <div className="hx-chips"><span className="lab">מצב</span>
+          {(['all', 'open', 'process'] as const).map((p) => (
+            <button key={p} className={proc === p ? 'on' : ''} title={p === 'all' ? 'כל המשרות, כולל מי שכבר בתהליך' : p === 'open' ? 'משרות שעוד לא הוגשו אליהן' : 'משרות שהוגשו אליהן ב-30 הימים האחרונים ועוד פעילות. מוחשכות ברשימה'}
+              onClick={() => { setProc(p); go(); setShown(40); }}>{p === 'all' ? 'הכול' : p === 'open' ? 'לטיפול' : 'בתהליך'} {procCount(p)}</button>
+          ))}
+        </div>
+        </>)}
         {mode === 'clients' && (<>
         <div className="hx-chips"><span className="lab">סוג</span>
           {(['all', 'recruiter', 'dev', 'other'] as const).map((g) => (
@@ -614,7 +630,7 @@ function Inner({ clients, feed, initial }: { clients: Client[]; feed: FeedItem[]
       </div>
 
       <div ref={listRef} style={{ scrollMarginTop: 8 }} />
-      {mode === 'jobs' && (
+      {false && mode === 'jobs' && (
         <button className="hx-b hx-back" title="חוזר לרשימת הלקוחות ומנקה את הסינונים" onClick={() => { setNewOnly(false); setJobGroup('all'); setJstatus('all'); setQ(''); go(); setMode('clients'); setShown(40); window.scrollTo({ top: 0 }); }}>← חזרה לכל הלקוחות</button>
       )}
       {mode === 'jobs' ? <JobsFeed feed={jfeed} clients={clients} q={q} filterNote={(newOnly ? ' נכנסו ב-3 הימים האחרונים (72 שעות).' : '') + (jobGroup === 'all' ? '' : jobGroup === 'none' ? ' סוג: חברות בלי לקוח.' : ` סוג: ${GL[jobGroup]}.`) + (jstatus === 'all' ? '' : jstatus === 'noclient' ? ' חברות: בלי לקוח.' : ` חברות: ${SL[jstatus]}.`)} shown={shown} setShown={setShown} friendsOf={friendsOf} /> : (
