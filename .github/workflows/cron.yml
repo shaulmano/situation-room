@@ -38,7 +38,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: 'rejections | invites | replies_mail | all'
+        description: 'rejections | invites | replies_mail | boards | all'
         required: false
         default: 'all'
       invites_days:
@@ -207,6 +207,43 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: python sync/company_aliases.py
+
+  boards:
+    # 29.11.2026. לוחות הקריירה של החברות נקראים ישירות מהמקור, פעם ביום,
+    # בלי קלוד ובלי גוגל. שני הצינורות האלה (`boards` ו-`ats_read`) נבנו
+    # ב-15.11 וב-23.11 ואף פעם לא תוזמנו: ביומן לא הייתה אף ריצה שלהם, ורק
+    # סוכן החיפוש הבוליאני בגוגל רץ, והוא מחזיר קישורים ישנים.
+    # ריצה ראשונה, 29.11: 37 משרות מתאימות בישראל, שתיים חדשות.
+    # seo_jobs מאמת חיוּת לפני כל כתיבה, ו-score.py חייב לרוץ אחרי הכתיבה.
+    if: github.event_name == 'schedule' || inputs.job == 'boards' || inputs.job == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install curl_cffi
+        run: pip install --quiet curl_cffi
+      - name: Read company boards
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          python sync/boards.py read > /tmp/boards.json
+          python sync/seo_jobs.py "$(cat /tmp/boards.json)"
+      - name: Read ATS boards
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          python sync/ats_read.py > /tmp/ats.json
+          python sync/seo_jobs.py "$(cat /tmp/ats.json)"
+      - name: Score new rows
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: python sync/score.py missing
 
   liveness:
     # מאמת שמשרות בחברות שיש בהן מכר עדיין פתוחות. כל שעתיים מ-pg_cron.
