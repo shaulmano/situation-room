@@ -79,15 +79,21 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   useEffect(() => {
     let dead = false;
-    const load = () => {
+    const apply = (d: any) => setCounts({ '/clients': d.urgent ?? 0, urgent: d.replied ?? 0, '/with-friends': d.jobsWith ?? 0, '/no-friends': d.jobsWithout ?? 0 });
+    // מציג מיד את המספרים האחרונים, ושולף מחדש רק אם עברו 30 שניות. לפני כן כל מעבר מסך הפעיל חישוב מלא.
+    const load = (force: boolean) => {
       if (path.startsWith('/login') || path.startsWith('/auth')) return;
+      let cached: { at: number; d: any } | null = null;
+      try { cached = JSON.parse(sessionStorage.getItem('navCounts') || 'null'); } catch {}
+      if (cached) { apply(cached.d); if (!force && Date.now() - cached.at < 30_000) return; }
       fetch('/api/nav-counts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (dead || !d) return;
-        setCounts({ '/clients': d.urgent ?? 0, urgent: d.replied ?? 0, '/with-friends': d.jobsWith ?? 0, '/no-friends': d.jobsWithout ?? 0 });
+        apply(d);
+        try { sessionStorage.setItem('navCounts', JSON.stringify({ at: Date.now(), d })); } catch {}
       }).catch(() => {});
     };
-    load();
-    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    load(false);
+    const onVis = () => { if (document.visibilityState === 'visible') load(false); };
     document.addEventListener('visibilitychange', onVis);
     return () => { dead = true; document.removeEventListener('visibilitychange', onVis); };
   }, [path]);
