@@ -285,12 +285,12 @@ function followDue(j: import('@/lib/clients').ClientJob): { due: boolean; days: 
   const days = Math.floor((Date.now() - new Date(last).getTime()) / 864e5);
   return { due: days >= 7, days };
 }
-function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who: Client }) {
+function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who?: Client }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const refresh = useContext(Refresh);
-  const first = (who.name || '').trim().split(/\s+/)[0] || 'there';
+  const first = (who?.name || '').trim().split(/\s+/)[0] || 'there';
   const text = followText(first, j);
   const { due, days } = followDue(j);
   if (!j.appId || j.closed || !j.appliedAt) return null;
@@ -301,11 +301,11 @@ function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who: Clien
   }
   return (<>
     {due
-      ? <button className="hx-b" title={`עברו ${days} ימים ${j.followupAt ? 'מהפולו אפ האחרון' : 'מההגשה'}. פותח הודעה מוכנה באנגלית אל ${who.name}`} onClick={() => setOpen(!open)}>{j.followupAt ? 'פולו אפ נוסף' : 'פולו אפ'}</button>
+      ? <button className="hx-b" title={`עברו ${days} ימים ${j.followupAt ? 'מהפולו אפ האחרון' : 'מההגשה'}. פותח הודעה מוכנה באנגלית${who?.name ? ' אל ' + who.name : ''}`} onClick={() => setOpen(!open)}>{j.followupAt ? 'פולו אפ נוסף' : 'פולו אפ'}</button>
       : <button className="hx-b" disabled title={`נשלח פולו אפ לפני ${days} ימים. הכפתור יופעל שוב אחרי שבוע`}>פולו אפ נשלח</button>}
     {open && due && (
       <div className="hx-act" style={{ flexBasis: '100%' }}>
-        <div className="hx-actt"><b>פולו אפ אל {who.name}</b><span>באנגלית. העתק ושלח בלינקדאין, ואז שלחתי</span></div>
+        <div className="hx-actt"><b>פולו אפ{who?.name ? ` אל ${who.name}` : ''}</b><span>באנגלית. העתק ושלח בלינקדאין, ואז שלחתי</span></div>
         <textarea readOnly dir="ltr" rows={4} value={text} />
         <div className="hx-acts">
           <button className="hx-b" title="מעתיק את ההודעה בלבד" onClick={() => { navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => alert('ההעתקה נכשלה. סמן והעתק ידנית.')); }}>{copied ? 'הועתק' : 'העתק'}</button>
@@ -356,7 +356,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
               <div className="hx-acts">
                 {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
                 <StepButtons j={j} friends={cs[0] ? friendsOf(cs[0]) : []} />
-                {j.applied && cs[0] && <FollowUp j={j} who={cs.find((c) => c.status === 'friend') ?? cs[0]} />}
+                {j.applied && <FollowUp j={j} who={cs.find((c) => c.status === 'friend') ?? cs[0]} />}
               </div>
             </div>
             {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). {f.company !== 'ללא שם חברה' && <a className="hx-b" title="חיפוש אנשים בחברה בלינקדאין, בלשונית חדשה" href={peopleAtCompanyHref(f.company, j.title) ?? undefined} target="_blank" rel="noreferrer">חפש מגייסים</a>}</div>}
@@ -517,7 +517,8 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   const jfeed = useMemo(() => (() => {
     const all = pageFeed.filter((f) => (!newOnly || isNew(f)) && pfit(f, proc) && jfit(f, jobGroup, jstatus));
     // 29.11.2026, שאול: קודם מה שלא הוגש, מהחדש לישן. מתחת, מה שהוגש, מהחדש לישן לפי מועד ההגשה. בסינון "הוגשו" קודם מי שמוכן לפולו אפ.
-    return [...all.filter((f) => !f.job.applied), ...all.filter((f) => f.job.applied).sort((a, b) => (proc === 'process' ? Number(followDue(b.job).due) - Number(followDue(a.job).due) : 0) || (a.job.appliedDays ?? 999) - (b.job.appliedDays ?? 999))];
+    const isSub = (f: FeedItem) => f.job.applied || f.job.priorApplied !== null;
+    return [...all.filter((f) => !isSub(f)), ...all.filter(isSub).sort((a, b) => (proc === 'process' ? Number(followDue(b.job).due) - Number(followDue(a.job).due) : 0) || (a.job.appliedDays ?? 999) - (b.job.appliedDays ?? 999))];
   })(), [pageFeed, jobGroup, jstatus, clientById, newOnly, proc]);
   const base = (newOnly ? pageFeed.filter(isNew) : pageFeed);
   const jgCount = (g: 'all' | Group | 'none') => base.filter((f) => pfit(f, proc) && jfit(f, g, jstatus)).length;
