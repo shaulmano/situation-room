@@ -516,8 +516,8 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   const newCount = feed.filter((f) => isNew(f) && !f.job.applied).length;
   const jfeed = useMemo(() => (() => {
     const all = pageFeed.filter((f) => (!newOnly || isNew(f)) && pfit(f, proc) && jfit(f, jobGroup, jstatus));
-    // 29.11.2026, שאול: קודם מה שלא הוגש, מהחדש לישן. מתחת, מה שהוגש, מהחדש לישן לפי מועד ההגשה.
-    return [...all.filter((f) => !f.job.applied), ...all.filter((f) => f.job.applied).sort((a, b) => (a.job.appliedDays ?? 999) - (b.job.appliedDays ?? 999))];
+    // 29.11.2026, שאול: קודם מה שלא הוגש, מהחדש לישן. מתחת, מה שהוגש, מהחדש לישן לפי מועד ההגשה. בסינון "הוגשו" קודם מי שמוכן לפולו אפ.
+    return [...all.filter((f) => !f.job.applied), ...all.filter((f) => f.job.applied).sort((a, b) => (proc === 'process' ? Number(followDue(b.job).due) - Number(followDue(a.job).due) : 0) || (a.job.appliedDays ?? 999) - (b.job.appliedDays ?? 999))];
   })(), [pageFeed, jobGroup, jstatus, clientById, newOnly, proc]);
   const base = (newOnly ? pageFeed.filter(isNew) : pageFeed);
   const jgCount = (g: 'all' | Group | 'none') => base.filter((f) => pfit(f, proc) && jfit(f, g, jstatus)).length;
@@ -642,8 +642,8 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
         </div>
         <div className="hx-chips"><span className="lab">מצב</span>
           {(['all', 'open', 'process'] as const).map((p) => (
-            <button key={p} className={proc === p ? 'on' : ''} title={p === 'all' ? 'כל המשרות, כולל מי שכבר בתהליך' : p === 'open' ? 'משרות שעוד לא הוגשו אליהן' : 'משרות שהוגשו אליהן ב-30 הימים האחרונים ועוד פעילות. מוחשכות ברשימה'}
-              onClick={() => { setProc(p); go(); setShown(40); }}>{p === 'all' ? 'הכול' : p === 'open' ? 'לטיפול' : 'בתהליך'} {procCount(p)}</button>
+            <button key={p} className={proc === p ? 'on' : ''} title={p === 'all' ? 'כל המשרות, כולל מי שכבר בתהליך' : p === 'open' ? 'משרות שעוד לא הוגשו אליהן' : 'משרות שהוגשו אליהן ב-30 הימים האחרונים ועוד פעילות. קודם מי שמוכן לפולו אפ, כלומר עבר שבוע'}
+              onClick={() => { setProc(p); go(); setShown(40); }}>{p === 'all' ? 'הכול' : p === 'open' ? 'לטיפול' : 'הוגשו'} {procCount(p)}</button>
           ))}
         </div>
         </>)}
