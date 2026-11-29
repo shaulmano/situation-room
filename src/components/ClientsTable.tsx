@@ -282,7 +282,7 @@ function followText(first: string, j: import('@/lib/clients').ClientJob): string
 function followDue(j: import('@/lib/clients').ClientJob): { due: boolean; days: number | null } {
   if (!j.applied || j.closed || !j.appId || !j.appliedAt) return { due: false, days: null };
   const last = j.followupAt ?? j.appliedAt;
-  const days = Math.floor((Date.now() - new Date(last).getTime()) / 864e5);
+  const days = Math.round((Date.now() - new Date(last).getTime()) / 864e5); // עיגול, כמו "הוגשה לפני N ימים" שעל הכרטיס
   return { due: days >= 7, days };
 }
 function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who?: Client }) {
