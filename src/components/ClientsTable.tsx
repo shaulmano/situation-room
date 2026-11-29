@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useTra
 import { useRouter } from 'next/navigation';
 import { STAGES, SILENT_LIMIT, CLOSED_NOTE, type Client, type ClientJob, type FeedItem } from '@/lib/clients';
 import { jobAge } from '@/lib/age';
-import { referralMessage, connectNote, cvFileFor, inviteMessage, isRecruiter } from '@/lib/outreach';
+import { referralMessage, connectNote, cvFileFor, inviteMessage, isRecruiter, connectNoteApplied } from '@/lib/outreach';
 import { isAgency } from '@/lib/pickContact';
 
 /** רענון אחרי שמירה: אחד לכל המסך, עם חיווי גלובלי כל עוד השרת טוען מחדש. */
@@ -227,7 +227,7 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   const request = c.status === 'none';
   const [style, setStyle] = useState<'direct' | 'standard' | undefined>(undefined);
   const initial = request
-    ? connectNote(null, c.company)
+    ? (style === 'direct' && job ? connectNoteApplied(job.title, c.company, job.url) : connectNote(null, c.company))
     : !job
     ? inviteMessage({ contactName: c.name, title: c.title })
     : job
@@ -239,10 +239,11 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   const [copied, setCopied] = useState(false);
   const file = cvFileFor(null, job?.title ?? null);
   // שני נוסחים לבחירה כשהמשרה הוגשה (29.11.2026, שאול). הבחירה מחליפה את הטקסט, ועריכה ידנית נמחקת.
-  const pickable = !request && !!job?.applied && !isAgency(c.company);
-  const curStyle = style ?? (isRecruiter(c.title) ? 'direct' : 'standard');
+  const pickable = !!job?.applied && (request || !isAgency(c.company));
+  const curStyle = style ?? (request ? 'standard' : isRecruiter(c.title) ? 'direct' : 'standard');
   function pick(s: 'direct' | 'standard') {
     setStyle(s);
+    if (request) { setText(s === 'direct' ? connectNoteApplied(job!.title, c.company, job!.url) : connectNote(null, c.company)); return; }
     setText(referralMessage({ contactName: c.name, company: c.company ?? '', jobTitle: job!.title, contactTitle: c.title,
       jobUrl: job!.url, applied: true, agency: false, attached: true, style: s }));
   }
@@ -274,7 +275,7 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
       </div>
       {pickable && (
         <div className="hx-acts">
-          <button className={`hx-b${curStyle === 'direct' ? ' main' : ''}`} title="הגשתי דרך האתר ואני מצרף קורות חיים אישית. מתאים למגייסת או HR" onClick={() => pick('direct')}>נוסח: הגשתי דרך האתר</button>
+          <button className={`hx-b${curStyle === 'direct' ? ' main' : ''}`} title="הגשתי דרך האתר ואני מצרף קורות חיים אישית. מתאים למגייסת או HR, וגם להערה בבקשת חברות" onClick={() => pick('direct')}>נוסח: הגשתי דרך האתר</button>
           <button className={`hx-b${curStyle === 'standard' ? ' main' : ''}`} title="הנוסח הרגיל: מצרף קורות חיים ומבקש להעביר פנימית, או להסתכל אם זה מגייס" onClick={() => pick('standard')}>נוסח: רגיל</button>
         </div>
       )}

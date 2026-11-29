@@ -176,7 +176,7 @@ export default function LinkedinQueue({ picks }: { picks: Pick[] }) {
     }
   }
 
-  async function copy(p: Pick) {
+  async function copy(p: Pick, style?: 'direct' | 'standard') {
     const text = referralMessage({
       contactName: p.contact.full_name,
       company: p.job.company,
@@ -187,6 +187,7 @@ export default function LinkedinQueue({ picks }: { picks: Pick[] }) {
       jobUrl: p.job.url,
       attached: true,
       applied: p.job.applied,
+      style,
     });
     try {
       await navigator.clipboard.writeText(text);
@@ -395,10 +396,19 @@ export default function LinkedinQueue({ picks }: { picks: Pick[] }) {
                 style={copied[p.contact.id]
                   ? { ...btn, background: 'var(--good)', color: '#fff' }
                   : btn}
-                onClick={() => copy(p)}
+                onClick={() => copy(p, p.job.applied ? 'standard' : undefined)}
               >
-                {copied[p.contact.id] ? '✓ הועתק' : 'העתק הודעה'}
+                {copied[p.contact.id] ? '✓ הועתק' : p.job.applied ? 'העתק: רגיל' : 'העתק הודעה'}
               </button>
+              {p.job.applied && (
+                <button
+                  type="button" style={btn}
+                  title="הגשתי דרך האתר ואני מצרף קורות חיים אישית"
+                  onClick={() => copy(p, 'direct')}
+                >
+                  העתק: הגשתי דרך האתר
+                </button>
+              )}
               <a
                 className="apply" style={{ ...btn, textAlign: 'center' }}
                 href={p.contact.linkedin_url!} target="_blank" rel="noreferrer"

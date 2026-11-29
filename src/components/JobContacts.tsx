@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { mutualsHref, peopleAtCompanyHref, type WarmContact } from '@/lib/contacts';
-import { referralMessage , cvFamilyForTitle } from '@/lib/outreach';
+import { referralMessage , cvFamilyForTitle, isRecruiter } from '@/lib/outreach';
 import { isAgency, rankContacts } from '@/lib/pickContact';
 
 // The block that sits under a job row when Shaul already knows someone at that
@@ -203,6 +203,7 @@ function Contact({
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(contact.phone ?? '');
   const [draft, setDraft] = useState<string | null>(null);
+  const [style, setStyle] = useState<'direct' | 'standard' | undefined>(undefined);
   // Which CV the message points at. It starts at the family the matcher picked,
   // but that pick is wrong often enough to matter: a Principal Product Manager
   // posting came through as delivery. Getting it wrong here is not a chip on a
@@ -265,7 +266,7 @@ function Contact({
   // The message is built once, when the panel opens, and then left alone. It is
   // a draft in a textarea, not generated text on a leash: editing it before
   // copying is the normal case, not an exception.
-  function compose(cvId: string): string {
+  function compose(cvId: string, st: 'direct' | 'standard' | undefined = style): string {
     return referralMessage({
       contactName: contact.full_name,
       company: job.company,
@@ -278,6 +279,7 @@ function Contact({
       foundFor: job.foundFor,
       applied: job.applied,
       agency: isAgency(job.company),
+      style: st,
     });
   }
 
@@ -416,6 +418,20 @@ function Contact({
 
       {draft !== null && (
         <div style={{ flex: '1 1 100%', marginTop: 6 }}>
+          {job.applied && !isAgency(job.company) && (
+            <div className="cn-flow" style={{ marginBottom: 6 }}>
+              {([['direct', 'נוסח: הגשתי דרך האתר', 'הגשתי דרך האתר ואני מצרף קורות חיים אישית'], ['standard', 'נוסח: רגיל', 'הנוסח הרגיל']] as const).map(([id, label, tip]) => {
+                const cur = style ?? (isRecruiter(contact.title) ? 'direct' : 'standard');
+                return (
+                  <button key={id} type="button" title={tip}
+                    onClick={() => { setStyle(id); setDraft(compose(cv, id)); }}
+                    style={{ ...button, opacity: cur === id ? 1 : 0.5, borderStyle: cur === id ? 'solid' : 'dashed' }}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

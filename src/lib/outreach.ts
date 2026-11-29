@@ -469,6 +469,20 @@ export function inviteMessage(opts: {
  * שחרורים או הנהגת איכות. שאול: "המשרה פרודקט אבל הפניה למגייסת היא לא
  * פרודקט". לינקדאין מגבילה ל-200 תווים בחשבון חינמי.
  */
+/**
+ * הערה לבקשת חברות כשהמשרה כבר הוגשה דרך האתר (29.11.2026, שאול: שני נוסחים
+ * לבחירה בכל מקום שמבקשים חברות). היא כן מציינת את המשרה, כי יש עליה הגשה.
+ * עד 200 תווים.
+ */
+export function connectNoteApplied(title?: string | null, company?: string | null, url?: string | null): string {
+  const t = englishTitle({ jobTitle: title ?? '' });
+  const co = (company ?? '').trim();
+  const via = appliedVia(url);
+  const full = `Hi, I applied to the ${t} position${co ? ` at ${co}` : ''} via ${via}. Connecting so I can send my CV personally. Thanks, Shaul`;
+  if (full.length <= 200) return full;
+  return `Hi, I applied to the ${t} position via ${via}. Connecting so I can send my CV personally. Thanks, Shaul`.slice(0, 200);
+}
+
 export function connectNote(_title?: string | null, company?: string | null): string {
   const co = (company ?? '').trim();
   const head = co
