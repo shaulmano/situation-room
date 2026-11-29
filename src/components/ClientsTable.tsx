@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useTra
 import { useRouter } from 'next/navigation';
 import { STAGES, SILENT_LIMIT, CLOSED_NOTE, type Client, type ClientJob, type FeedItem } from '@/lib/clients';
 import { jobAge } from '@/lib/age';
-import { referralMessage, connectNote, cvFileFor, inviteMessage } from '@/lib/outreach';
+import { referralMessage, connectNote, cvFileFor, inviteMessage, isRecruiter } from '@/lib/outreach';
 import { isAgency } from '@/lib/pickContact';
 
 /** רענון אחרי שמירה: אחד לכל המסך, עם חיווי גלובלי כל עוד השרת טוען מחדש. */
@@ -225,18 +225,27 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   const refresh = useContext(Refresh);
   const job = forJob ?? c.jobs.find((j) => !j.applied) ?? c.jobs[0];
   const request = c.status === 'none';
+  const [style, setStyle] = useState<'direct' | 'standard' | undefined>(undefined);
   const initial = request
     ? connectNote(null, c.company)
     : !job
     ? inviteMessage({ contactName: c.name, title: c.title })
     : job
     ? referralMessage({ contactName: c.name, company: c.company ?? '', jobTitle: job.title, contactTitle: c.title,
-        jobUrl: job.url, applied: job.applied, agency: isAgency(c.company), attached: true })
+        jobUrl: job.url, applied: job.applied, agency: isAgency(c.company), attached: true, style })
     : '';
   const [text, setText] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const file = cvFileFor(null, job?.title ?? null);
+  // שני נוסחים לבחירה כשהמשרה הוגשה (29.11.2026, שאול). הבחירה מחליפה את הטקסט, ועריכה ידנית נמחקת.
+  const pickable = !request && !!job?.applied && !isAgency(c.company);
+  const curStyle = style ?? (isRecruiter(c.title) ? 'direct' : 'standard');
+  function pick(s: 'direct' | 'standard') {
+    setStyle(s);
+    setText(referralMessage({ contactName: c.name, company: c.company ?? '', jobTitle: job!.title, contactTitle: c.title,
+      jobUrl: job!.url, applied: true, agency: false, attached: true, style: s }));
+  }
 
   async function copy() {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
@@ -263,6 +272,12 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
         <b>{request ? 'בקשת חברות עם הערה' : job ? 'הודעה עם קורות חיים' : 'הודעת היכרות, בלי משרה'}</b>
         {job && <span>על המשרה: {job.title}</span>}
       </div>
+      {pickable && (
+        <div className="hx-acts">
+          <button className={`hx-b${curStyle === 'direct' ? ' main' : ''}`} title="הגשתי דרך האתר ואני מצרף קורות חיים אישית. מתאים למגייסת או HR" onClick={() => pick('direct')}>נוסח: הגשתי דרך האתר</button>
+          <button className={`hx-b${curStyle === 'standard' ? ' main' : ''}`} title="הנוסח הרגיל: מצרף קורות חיים ומבקש להעביר פנימית, או להסתכל אם זה מגייס" onClick={() => pick('standard')}>נוסח: רגיל</button>
+        </div>
+      )}
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={request ? 4 : 9} dir="ltr" />
       {request && <small className="mut">{text.length} תווים מתוך 200 (מגבלת לינקדאין)</small>}
       {!request && file && <small className="mut">לצרף את הקובץ: <b>{file}</b></small>}

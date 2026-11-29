@@ -267,6 +267,8 @@ export function referralMessage(opts: {
   applied?: boolean;
   /** חברת השמה. שם אין "פנימית": הם המגייסים, ולא עובדים אצל המעסיק. */
   agency?: boolean;
+  /** 29.11.2026: שני נוסחים לבחירה. direct = הגשתי דרך האתר, standard = הנוסח הרגיל. בלי ערך, הבחירה אוטומטית. */
+  style?: 'direct' | 'standard';
 }): string {
   // 12.11.2026, שאול הכתיב את המבנה מילה במילה: "הי שם, ראיתי שאתה
   // עובד בחברת שם החברה, אני מצרף את הקורות חיים שלי למשרת שם המשרה
@@ -309,7 +311,7 @@ export function referralMessage(opts: {
   const link = cleanJobUrl(opts.jobUrl);
   // 29.11.2026, שאול: הגשתי דרך האתר ואני כותב למגייסת, אז הנוסח אחר.
   // בלי "ראיתי שאתה עובד ב...", ועם המקום שבו הוגש והקישור בשורה אחת.
-  if (opts.applied && !opts.agency && isRecruiter(opts.contactTitle)) {
+  if (opts.applied && !opts.agency && (opts.style === 'direct' || (!opts.style && isRecruiter(opts.contactTitle)))) {
     const where = appliedVia(opts.jobUrl);
     return [
       `Hi ${firstName(opts.contactName)},`,
