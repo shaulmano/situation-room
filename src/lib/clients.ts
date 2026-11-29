@@ -139,10 +139,14 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     // 26.11.2026, שאול: משרה אחת בחברה מוצעת לכל מי שמכיר שם, ומרגע שסימן "שלחתי" אצל אחד, אצל השאר הצעד נעלם.
     // רק פנייה שנרשמה עם משרה (last_job_id) סופרת. פנייה כללית בלי משרה לא מכסה אף משרה.
     const via = new Map<string, { id: string; name: string }>();
+    const viaCo = new Map<string, { id: string; name: string }>();
     for (const c of contacts as any[]) {
       if (!c.contacted_at || !c.last_job_id || c.skipped_at || c.left_company_at) continue;
       const k = dkById.get(c.last_job_id) ?? c.last_job_id;
       if (!via.has(k)) via.set(k, { id: 'c:' + c.id, name: c.full_name ?? '' });
+      // 29.11.2026, שאול: פנה למגייסת על משרה אחת ואין תגובה, ועכשיו יש משרה נוספת באותה חברה. לא פונים שוב לאחרים: כל משרה פתוחה בחברה מחכה, ורק שבועיים. אחרי זה הפולו אפ, ואז אפשר לעבור לאיש אחר.
+      const ck = keyOf(c.company) || (c.company_key ?? '');
+      if (ck && !c.replied_at && Date.now() - Date.parse(c.contacted_at) < 14 * 864e5 && !viaCo.has(ck)) viaCo.set(ck, { id: 'c:' + c.id, name: c.full_name ?? '' });
     }
     const mk = (base: Omit<Client, 'jobs' | 'stage' | 'next' | 'urgent' | 'companyKey' | 'silentCount' | 'activityAt' | Extra> & Partial<Pick<Client, Extra>> & { companyKey: string },
                 contactedJobId: string | null, contacted: boolean, replied: boolean, urgent: boolean): Client => {
@@ -158,9 +162,9 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       const live = jobs.filter((j) => !j.closed);
       const stage = live.length ? live.reduce((s, j) => Math.max(s, j.stage), 0) : jobs.length ? 7 : 0;
       const openAll = jobs.filter((j) => !j.applied);
-      const covered = (j: ClientJob) => { const v = via.get(j.dk); return !!v && v.id !== base.id; };
+      const covered = (j: ClientJob) => { const v = via.get(j.dk) ?? viaCo.get(base.companyKey); return !!v && v.id !== base.id; };
       const open = openAll.filter((j) => !covered(j));
-      const coveredBy = openAll.length && !open.length ? via.get(openAll[0].dk)?.name ?? '' : '';
+      const coveredBy = openAll.length && !open.length ? (via.get(openAll[0].dk) ?? viaCo.get(base.companyKey))?.name ?? '' : '';
       const silentCount = jobs.filter((j) => j.silent).length;
       let next: string | null = null;
       if (base.kind === 'prior') next = null; // בקשה מלפני חודשים שלא אושרה: אין מה לעשות איתה מעבר לעקוב

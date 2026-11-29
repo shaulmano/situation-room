@@ -275,9 +275,9 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
  * והרענון טוען את שניהם מחדש מאותם נתונים.
  */
 // פולו אפ למשרה שהוגשה (29.11.2026, שאול): אחרי שבוע, הודעה מוכנה באנגלית למי שבחברה. הכפתור פותח נוסח, "העתק" רק מעתיק, "שלחתי" רק רושם.
-function followText(first: string, j: import('@/lib/clients').ClientJob): string {
+function followText(first: string, j: import('@/lib/clients').ClientJob, others: import('@/lib/clients').ClientJob[] = []): string {
   const d = j.appliedAt ? new Date(j.appliedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }) : '';
-  return `Hi ${first}, I applied for the ${j.title} position${j.url ? ` (${j.url})` : ''}${d ? ` on ${d}` : ''}. I would appreciate it if you could let me know the status.`;
+  return `Hi ${first}, I applied for the ${j.title} position${j.url ? ` (${j.url})` : ''}${d ? ` on ${d}` : ''}.${others.length ? ` I also saw ${others.length === 1 ? 'another open role' : 'other open roles'} at your company that fit${others.length === 1 ? 's' : ''} my background: ${others.map((o) => `${o.title}${o.url ? ` (${o.url})` : ''}`).join(', ')}.` : ''} I would appreciate it if you could let me know the status.`;
 }
 function followDue(j: import('@/lib/clients').ClientJob): { due: boolean; days: number | null } {
   if (!j.applied || j.closed || !j.appId || !j.appliedAt) return { due: false, days: null };
@@ -291,7 +291,7 @@ function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who?: Clie
   const [copied, setCopied] = useState(false);
   const refresh = useContext(Refresh);
   const first = (who?.name || '').trim().split(/\s+/)[0] || 'there';
-  const text = followText(first, j);
+  const text = followText(first, j, (who?.jobs ?? []).filter((x) => x.id !== j.id && !x.applied && !x.closed && !!x.url && x.priorApplied === null).slice(0, 3));
   const { due, days } = followDue(j);
   if (!j.appId || j.closed || !j.appliedAt) return null;
   // 29.11.2026, שאול: "פעיל רק אחרי שבוע מתאריך ההגשה". הכפתור תמיד בשורה, ועד אז מושבת.
