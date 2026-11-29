@@ -230,7 +230,7 @@
 .hx-proc{opacity:.58;background:var(--line-soft)}
 .hx-proc:hover{opacity:.9}
 .hx-grp a .hx-cnt.plain{background:rgba(255,255,255,.16);color:#DCE4EC}
-/* משרות עם חברים (28.11.2026, שאול): הוגשה בירוק, לא הוגשה בתכלת. הירוק שמור למה שהוגש. */
+/* שני טאבי המשרות (28.11.2026, שאול): הוגשה בירוק, לא הוגשה בתכלת. הירוק שמור למה שהוגש. */
 .hx-sub{background:var(--good-soft)!important;border-inline-start:4px solid var(--good)}
 .hx-sub .hx-tag{color:var(--good);background:#fff}
 .hx-nsub{background:var(--sky-soft)!important;border-inline-start:4px solid var(--sky)}

@@ -298,7 +298,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
         const entered = enteredLabel(j.seenAt);
         const cs = f.clientIds.map((id) => byId.get(id)).filter(Boolean) as Client[];
         return (
-          <div key={j.dk} className={"hx-rowwrap" + (j.priorApplied !== null ? " hx-prior" : "") + (page === 'with' ? (j.applied ? " hx-sub" : " hx-nsub") : j.applied ? " hx-proc" : "")}>
+          <div key={j.dk} className={"hx-rowwrap" + (j.priorApplied !== null ? " hx-prior" : "") + (page !== 'clients' ? (j.applied ? " hx-sub" : " hx-nsub") : j.applied ? " hx-proc" : "")}>
             <div className="hx-job">
               <div className="hx-jt"><b>{j.title}</b><span>{f.company}{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
                 {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
