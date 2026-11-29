@@ -301,7 +301,7 @@ def main():
     for r in clean:
         url = (r.get('url') or '').strip()
         values.append(
-            '(%s,%s,%s,%s,%s,%s,%s,now(),now(),true,true,%s)' % (
+            '(%s,%s,%s,%s,%s,%s,%s,now(),now(),true,%s,%s,%s)' % (
                 q(job_id(url)),
                 q((r.get('title') or '')[:200]),
                 q((r.get('company') or '')[:120] or None),
@@ -309,21 +309,25 @@ def main():
                 q(url),
                 q((r.get('location') or '')[:120] or None),
                 q((r.get('description') or '')[:4000] or None),
+                # משרה שנמצאה דרך בקשת חברות לא נכנסת למסך הרדאר.
+                'false' if r.get('via_request') else 'true',
                 q((r.get('found_for') or '')[:80] or None),
+                'true' if r.get('via_request') else 'false',
             )
         )
 
     stmt = (
         'insert into jobs '
         '(id,title,company,source,url,location,description,first_seen,last_seen,'
-        'on_target,seo,found_for) values %s '
+        'on_target,seo,found_for,via_request) values %s '
         'on conflict (url) do update set '
         'title=excluded.title, company=excluded.company, '
         'location=coalesce(excluded.location, jobs.location), '
         'description=coalesce(jobs.description, excluded.description), '
         'last_seen=now(), on_target=true, '
-        # הדגל רק נדלק, כמו manual.
-        'seo=true, '
+        # הדגלים רק נדלקים, כמו manual.
+        'seo=(jobs.seo or excluded.seo), '
+        'via_request=(jobs.via_request or excluded.via_request), '
         'found_for=coalesce(jobs.found_for, excluded.found_for) '
         'returning (xmax = 0) as inserted'
     )
