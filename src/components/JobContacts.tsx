@@ -418,10 +418,10 @@ function Contact({
 
       {draft !== null && (
         <div style={{ flex: '1 1 100%', marginTop: 6 }}>
-          {job.applied && !isAgency(job.company) && (
+          {!isAgency(job.company) && (
             <div className="cn-flow" style={{ marginBottom: 6 }}>
               {([['direct', 'נוסח: הגשתי דרך האתר', 'הגשתי דרך האתר ואני מצרף קורות חיים אישית'], ['standard', 'נוסח: רגיל', 'הנוסח הרגיל']] as const).map(([id, label, tip]) => {
-                const cur = style ?? (isRecruiter(contact.title) ? 'direct' : 'standard');
+                const cur = style ?? (job.applied && isRecruiter(contact.title) ? 'direct' : 'standard');
                 return (
                   <button key={id} type="button" title={tip}
                     onClick={() => { setStyle(id); setDraft(compose(cv, id)); }}

@@ -311,7 +311,7 @@ export function referralMessage(opts: {
   const link = cleanJobUrl(opts.jobUrl);
   // 29.11.2026, שאול: הגשתי דרך האתר ואני כותב למגייסת, אז הנוסח אחר.
   // בלי "ראיתי שאתה עובד ב...", ועם המקום שבו הוגש והקישור בשורה אחת.
-  if (opts.applied && !opts.agency && (opts.style === 'direct' || (!opts.style && isRecruiter(opts.contactTitle)))) {
+  if (!opts.agency && (opts.style === 'direct' || (opts.applied && !opts.style && isRecruiter(opts.contactTitle)))) {
     const where = appliedVia(opts.jobUrl);
     return [
       `Hi ${firstName(opts.contactName)},`,

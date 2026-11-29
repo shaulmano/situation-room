@@ -239,13 +239,13 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   const [copied, setCopied] = useState(false);
   const file = cvFileFor(null, job?.title ?? null);
   // שני נוסחים לבחירה כשהמשרה הוגשה (29.11.2026, שאול). הבחירה מחליפה את הטקסט, ועריכה ידנית נמחקת.
-  const pickable = !!job?.applied && (request || !isAgency(c.company));
-  const curStyle = style ?? (request ? 'standard' : isRecruiter(c.title) ? 'direct' : 'standard');
+  const pickable = !!job && (request || !isAgency(c.company));
+  const curStyle = style ?? (!request && job?.applied && isRecruiter(c.title) ? 'direct' : 'standard');
   function pick(s: 'direct' | 'standard') {
     setStyle(s);
     if (request) { setText(s === 'direct' ? connectNoteApplied(job!.title, c.company, job!.url) : connectNote(null, c.company)); return; }
     setText(referralMessage({ contactName: c.name, company: c.company ?? '', jobTitle: job!.title, contactTitle: c.title,
-      jobUrl: job!.url, applied: true, agency: false, attached: true, style: s }));
+      jobUrl: job!.url, applied: !!job!.applied, agency: false, attached: true, style: s }));
   }
 
   async function copy() {

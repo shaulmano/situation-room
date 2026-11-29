@@ -396,11 +396,11 @@ export default function LinkedinQueue({ picks }: { picks: Pick[] }) {
                 style={copied[p.contact.id]
                   ? { ...btn, background: 'var(--good)', color: '#fff' }
                   : btn}
-                onClick={() => copy(p, p.job.applied ? 'standard' : undefined)}
+                onClick={() => copy(p, 'standard')}
               >
-                {copied[p.contact.id] ? '✓ הועתק' : p.job.applied ? 'העתק: רגיל' : 'העתק הודעה'}
+                {copied[p.contact.id] ? '✓ הועתק' : 'העתק: רגיל'}
               </button>
-              {p.job.applied && (
+              {(
                 <button
                   type="button" style={btn}
                   title="הגשתי דרך האתר ואני מצרף קורות חיים אישית"
