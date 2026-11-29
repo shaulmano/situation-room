@@ -322,6 +322,15 @@ function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who?: Clie
   </>);
 }
 
+// חיפוש חופשי (29.11.2026, שאול: "החיפוש לפי מילות חיפוש לא מוצא כלום"). עד היום הביטוי כולו נחפש כרצף אחד, ולכן שתי מילים בסדר אחר או עם מילה באמצע לא נמצאו. עכשיו כל מילה בנפרד, והכול חייב להופיע.
+const hay = (t: string) => t.toLowerCase().replace(/["'׳״.,()/\\-]+/g, ' ').replace(/\s+/g, ' ');
+function matchQ(text: string, q: string): boolean {
+  const toks = hay(q).split(' ').filter(Boolean);
+  if (!toks.length) return true;
+  const h = hay(text);
+  return toks.every((t) => h.includes(t));
+}
+
 function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, page }: {
   page: 'clients' | 'with' | 'without';
   feed: FeedItem[]; clients: Client[]; q: string; filterNote: string; shown: number; setShown: (n: number) => void; friendsOf: (c: Client) => Client[];
@@ -329,7 +338,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
   const [act, setAct] = useState<string | null>(null);
   const byId = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
   const s = q.trim().toLowerCase();
-  const rows = feed.filter((f) => !s || `${f.job.title} ${f.company} ${f.clientIds.map((id) => byId.get(id)?.name ?? '').join(' ')}`.toLowerCase().includes(s));
+  const rows = feed.filter((f) => !s || matchQ(`${f.job.title} ${f.company} ${f.job.location ?? ''} ${f.clientIds.map((id) => { const c = byId.get(id); return `${c?.name ?? ''} ${c?.title ?? ''}`; }).join(' ')}`, q));
   const ds = rows.map((f) => f.job.posted ?? f.job.seenAt ?? '').filter(Boolean).sort();
   return (
     <div className="hx-card hx-table">
@@ -479,7 +488,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
       && (!rp || !!c.repliedAt)
       && (!onlyWaiting || isWaiting(c))
       && (!onlyApplied || (c.stage >= 4 && c.stage < 7))
-      && (!s || `${c.name} ${c.company ?? ''} ${c.title ?? ''} ${c.jobs.map((j) => j.title).join(' ')}`.toLowerCase().includes(s));
+      && (!s || matchQ(`${c.name} ${c.company ?? ''} ${c.title ?? ''} ${c.jobs.map((j) => `${j.title} ${j.location ?? ''}`).join(' ')}`, q));
   };
   const rows = useMemo(() => {
     return inGroup
@@ -513,7 +522,9 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   };
   // "חבר" הוא לפחות איש אחד בחברה שהוא חבר בלינקדאין (28.11.2026, שאול: "חבר 1 ומעלה").
   const hasFriend = (f: FeedItem) => f.clientIds.some((id) => clientById.get(id)?.status === 'friend');
-  const pageFeed = useMemo(() => page === 'with' ? feed.filter(hasFriend) : page === 'without' ? feed.filter((f) => !hasFriend(f)) : feed, [feed, page, clientById]);
+  const pageFeed0 = useMemo(() => page === 'with' ? feed.filter(hasFriend) : page === 'without' ? feed.filter((f) => !hasFriend(f)) : feed, [feed, page, clientById]);
+  // החיפוש נכנס גם למספרים על הצ'יפים, כדי שהמספר יהיה מה שיוצג (קודם הם הראו 84 והרשימה 0).
+  const pageFeed = useMemo(() => !q.trim() ? pageFeed0 : pageFeed0.filter((f) => matchQ(`${f.job.title} ${f.company} ${f.job.location ?? ''} ${f.clientIds.map((id) => { const c = clientById.get(id); return `${c?.name ?? ''} ${c?.title ?? ''}`; }).join(' ')}`, q)), [pageFeed0, q, clientById]);
   const pfit = (f: FeedItem, p: 'all' | 'open' | 'process') => p === 'all' || (p === 'open' ? !f.job.applied : f.job.applied);
   const isNew = (f: FeedItem) => !!f.job.seenAt && Date.now() - Date.parse(f.job.seenAt) < 3 * 864e5;
   const newCount = feed.filter((f) => isNew(f) && !f.job.applied).length;
