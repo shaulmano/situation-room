@@ -124,8 +124,10 @@ function ReplyBox({ c }: { c: Client }) {
   return (
     <div className="hx-reply"><small>מה שכתב לך</small>{c.replyText}
       {c.replyDraft && <div className="hx-draft"><small>תשובה מוצעת</small>{c.replyDraft}</div>}
+      {!c.replyDraft && <div className="hx-draft"><small>אין עדיין נוסח מוכן</small>הסוכן מנסח תשובה בריצה הבאה שלו, כל שעה. עד אז אפשר לפתוח את השיחה ולענות ידנית.</div>}
       <div className="hx-acts">
         {c.replyDraft && <button className="hx-b" title="מעתיק את התשובה המוצעת ללוח, אפשר להדביק בלינקדאין" onClick={copy}>{copied ? 'הועתקה' : 'העתק תשובה'}</button>}
+        {c.replyUrl && <a className="hx-b" title="פותח את השיחה עצמה בלינקדאין בלשונית חדשה, שם עונים" href={c.replyUrl} target="_blank" rel="noreferrer">פתח את השיחה</a>}
         {c.profile && <a className="hx-b" title="פותח את הפרופיל בלינקדאין בלשונית חדשה" href={c.profile} target="_blank" rel="noreferrer">פתח בלינקדאין</a>}
         <button className="hx-b main" disabled={busy} title="מסמן שטיפלת בתגובה. תגובה חדשה מאותו אדם תחזיר אותה לרשימה" onClick={done}>טיפלתי</button>
       </div>
