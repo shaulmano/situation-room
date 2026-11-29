@@ -169,6 +169,19 @@ def main():
             break
         time.sleep(PAUSE)
     print("checked: live %d, closed %d, unknown %d" % (live, closed, unknown))
+    # 29.11.2026, שאול: מקור שאי אפשר לאמת (Malam Team, SecretJobs, Jobify, SQLink ועוד) נסגר לפי גיל, 21 יום מהכניסה.
+    # רק משרה שאף פעם לא אומתה, לא הוגשה, ולא נסגרה ידנית. משרה שאומתה חיה נשארת בלי קשר לגיל.
+    stale = sql(
+        "select id, source, company, title from jobs where on_target and closed_at is null and live_checked_at is null "
+        "and first_seen < now() - interval '21 days' and dismissed_at is null "
+        "and not exists (select 1 from applications a where a.job_id = jobs.id)")
+    for r in stale[:500]:
+        print("  stale (unverifiable, 21+ days): %s | %s | %s" % (r["source"], r["company"], r["title"]))
+    print("stale unverified: %d" % len(stale))
+    if stale and not dry:
+        sql("update jobs set closed_at = now() where on_target and closed_at is null and live_checked_at is null "
+            "and first_seen < now() - interval '21 days' and dismissed_at is null "
+            "and not exists (select 1 from applications a where a.job_id = jobs.id)")
 
 
 if __name__ == "__main__":
