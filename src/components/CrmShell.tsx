@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import RefreshOnFocus from './RefreshOnFocus';
 import ClearBadge from './ClearBadge';
@@ -33,6 +33,7 @@ const GROUPS: { title: string; items: { href: string; label: string; tip: string
 
 export default function CrmShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
   // כל כפתור, קישור ותג בלי tooltip מקבל את הטקסט שלו, כדי שכשהטקסט מוקטן בשורה אחת אפשר לקרוא אותו במעבר עכבר.
   useEffect(() => {
     const fill = () => document.querySelectorAll<HTMLElement>('.hx-main button:not([title]), .hx-main a:not([title]), .hx-main summary:not([title]), .hx-main .hx-pill:not([title]), .hx-main .hx-tag:not([title])').forEach((el) => {
@@ -89,6 +90,8 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
       fetch('/api/nav-counts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (dead || !d) return;
         apply(d);
+        // 29.11.2026, שאול: "הריפרש שלך לא עדכני". המספר בתפריט התעדכן והמסך הפתוח נשאר ישן (רינדור בשרת). אם המספרים השתנו מאז הפעם הקודמת, יש נתונים חדשים, ואז מרעננים את המסך. בלי שינוי אין רענון.
+        if (cached && JSON.stringify(cached.d) !== JSON.stringify(d)) router.refresh();
         try { sessionStorage.setItem('navCounts', JSON.stringify({ at: Date.now(), d })); } catch {}
       }).catch(() => {});
     };
