@@ -70,6 +70,86 @@ def say(*a):
     print(*a, file=sys.stderr)
 
 
+# ------------------------------------------------------------ real browser
+# 29.11.2026. שאול: "אין מצב שאתה אומר לי נכשל, כי אם אני נכנס ידנית אתה
+# יכול לעשות את זה בסקריפט." דף קריירה שנטען בג'אווהסקריפט מחזיר אפס
+# משרות לקריאת HTML, ולכן הוא נפתח בכרום אמיתי, וקוראים את מה שמוצג.
+_PW = {}
+_ATS_HOSTS = ('comeet.com', 'greenhouse.io', 'lever.co', 'ashbyhq.com', 'workable.com',
+              'bamboohr.com', 'teamtailor.com', 'breezy.hr', 'recruitee.com',
+              'personio.', 'smartrecruiters.com', 'jobvite.com', 'myworkdayjobs.com')
+_FOREIGN = ('usa', 'united states', 'new york', 'london', 'germany', 'berlin', 'india',
+            'canada', 'toronto', 'singapore', 'united kingdom', 'poland', 'france', 'paris',
+            'austin', 'boston', 'san francisco', 'remote - us', 'ireland', 'dublin')
+_JS_ANCHORS = """() => [...document.querySelectorAll('a[href]')].map(a => ({
+    text: (a.innerText || a.getAttribute('aria-label') || '').trim().split('\\n')[0].slice(0, 160),
+    href: a.href,
+    ctx: ((a.closest('li,tr,article,[class*=job],[class*=position],[class*=card]') || a.parentElement || a).innerText || '').slice(0, 400)
+}))"""
+
+
+def _page():
+    if 'page' not in _PW:
+        from playwright.sync_api import sync_playwright
+        pw = sync_playwright().start()
+        br = pw.chromium.launch()
+        _PW['pw'], _PW['br'] = pw, br
+        _PW['page'] = br.new_page(user_agent=(
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+            '(KHTML, like Gecko) Chrome/136.0 Safari/537.36'))
+    return _PW['page']
+
+
+def _anchors(url):
+    pg = _page()
+    pg.goto(url, wait_until='networkidle', timeout=45000)
+    pg.wait_for_timeout(2500)
+    return pg.evaluate(_JS_ANCHORS)
+
+
+def browser_rows(url):
+    """משרות מדף קריירה מרונדר. (rows, note). location נלקח מהקשר הקישור."""
+    seen_pages, rows, note = set(), [], []
+    queue = [url]
+    while queue and len(seen_pages) < 3:
+        u = queue.pop(0)
+        if u in seen_pages:
+            continue
+        seen_pages.add(u)
+        try:
+            anchors = _anchors(u)
+        except Exception as e:
+            note.append('browser failed on %s: %s' % (u[:50], str(e)[:60]))
+            continue
+        hit = 0
+        for a in anchors:
+            title = (a.get('text') or '').strip()
+            href = (a.get('href') or '').split('#')[0]
+            ctx = a.get('ctx') or ''
+            if not href.startswith('http') or not role_of(title):
+                continue
+            low = ctx.lower()
+            if not in_israel(ctx) and any(f in low for f in _FOREIGN):
+                continue
+            rows.append((title, href, ctx.replace('\n', ' ')[:120] or 'Israel', 'Careers'))
+            hit += 1
+        note.append('browser %s: %d anchors, %d on target' % (u[:40], len(anchors), hit))
+        if not hit:
+            for a in anchors:
+                h = a.get('href') or ''
+                if any(x in h for x in _ATS_HOSTS) and h not in seen_pages and len(queue) < 2:
+                    queue.append(h)
+    return rows, note
+
+
+def close_browser():
+    for k in ('br', 'pw'):
+        try:
+            _PW[k].close() if k == 'br' else _PW[k].stop()
+        except Exception:
+            pass
+
+
 def board_rows(c):
     """(title, url, location, source) מכל מקור שנמצא לחברה, ועוד תיאור של מה נוסה."""
     out, tried = [], []
@@ -133,7 +213,15 @@ def board_rows(c):
                 tried.append('careers page HTTP %s' % code)
         except Exception as e:
             tried.append('careers page failed: %s' % e)
-    # 5. לינקדאין, כשלא נקרא שום לוח
+    # 5. כרום אמיתי על דף הקריירה, כשה-HTML לא החזיר משרות
+    if not out and c.get('careers_url'):
+        try:
+            rws, note = browser_rows(c['careers_url'])
+            out += rws
+            tried += note
+        except Exception as e:
+            tried.append('browser unavailable: %s' % str(e)[:60])
+    # 6. לינקדאין, כשלא נקרא שום לוח
     if not out:
         li = linkedin_rows(c['name'])
         tried.append('linkedin (%s)' % ('blocked' if li is None else '%d' % len(li)))
@@ -170,6 +258,7 @@ def main():
                                                      ', '.join(tried) or 'no source'))
         if not rows:
             none.append(c['name'])
+    close_browser()
     say('on target: %d. companies where no source returned any posting (not the same as no jobs): %d %s' % (len(found), len(none), none))
     print(json.dumps(found, ensure_ascii=False))
 

@@ -263,6 +263,10 @@ jobs:
           python-version: '3.11'
       - name: Install curl_cffi
         run: pip install --quiet curl_cffi
+      - name: Install Chromium
+        run: |
+          pip install --quiet playwright
+          python -m playwright install --with-deps chromium
       - name: Jobs at companies asked for connection
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
