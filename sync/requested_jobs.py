@@ -11,8 +11,9 @@ stdout הוא JSON נקי לצינור אל `seo_jobs.py`, והאבחון ל-std
 
 **מקורות לכל חברה, לפי הסדר:** לוח מערכת גיוס ידוע (`company_ats`), ניחוש
 טוקן ב-Greenhouse, Lever, Ashby ו-SmartRecruiters, ודף הקריירה של החברה
-(Comeet או Greenhouse מוטמע). **לינקדאין עדיין לא מכוסה**: אין דרך מאומתת
-לחפש בו לפי חברה, והדוח אומר מי נשארה בלי אף מקור.
+(Comeet או Greenhouse מוטמע), ולינקדאין: חיפוש לפי שם החברה, ורק שורות
+שהחברה שלהן זהה לשם שחיפשנו. **דף קריירה שנטען בג'אווהסקריפט מחזיר אפס
+משרות, וזה לא "אין משרות"**: הדוח סופר אותו כחברה שלא נקראה.
 """
 import json
 import os
@@ -25,6 +26,44 @@ from boards import (fetch, comeet_positions, greenhouse_positions, role_of,   # 
                     in_israel, comeet_job_url)
 from ats_discover import PLATFORMS, slugs                    # noqa: E402
 from ats_read import rows_for                                # noqa: E402
+import html as _html                                          # noqa: E402
+import time                                                   # noqa: E402
+from urllib.parse import quote                                # noqa: E402
+
+
+def _norm(n):
+    n = re.sub(r'[^a-z0-9 ]', ' ', _html.unescape(n or '').lower())
+    n = re.sub(r'\b(ltd|inc|llc|limited|technologies|technology|israel|group|systems|ai)\b', ' ', n)
+    return re.sub(r'\s+', '', n)
+
+
+def linkedin_rows(name):
+    """משרות בלינקדאין שהחברה שלהן זהה לשם. חיפוש אורח, בלי התחברות."""
+    url = ('https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search'
+           '?keywords=%s&location=Israel&start=0&count=50' % quote(name))
+    html = None
+    for wait in (0, 15, 30):
+        time.sleep(wait)
+        code, body = fetch(url)
+        if code == 200:
+            html = body
+            break
+        if code != 429:
+            return None
+    if html is None:
+        return None
+    out = []
+    for card in re.split(r'<li>', html)[1:]:
+        t = re.search(r'base-search-card__title[^>]*>\s*([^<]+?)\s*<', card)
+        co = re.search(r'base-search-card__subtitle[^>]*>(?:\s*<a[^>]*>)?\s*([^<]+?)\s*<', card)
+        lo = re.search(r'job-search-card__location[^>]*>\s*([^<]+?)\s*<', card)
+        href = re.search(r'base-card__full-link[^>]*href="([^"?]+)', card)
+        if not (t and co and href):
+            continue
+        if _norm(co.group(1)) != _norm(name):
+            continue
+        out.append((_html.unescape(t.group(1)), href.group(1), _html.unescape(lo.group(1)) if lo else '', 'LinkedIn'))
+    return out
 
 
 def say(*a):
@@ -59,7 +98,19 @@ def board_rows(c):
                         tried.append('%s:%s' % (pf, tok))
                     except Exception:
                         pass
-    # 3. דף הקריירה של החברה
+    # 3. לוח Comeet לפי המזהה שבמאגר החברות
+    if not out and c.get('comeet_id'):
+        board = 'https://www.comeet.com/jobs/' + c['comeet_id']
+        try:
+            code, html = fetch(board)
+            pos = comeet_positions(html) if code == 200 else []
+            for p in pos:
+                out.append((p['title'], p.get('url') or comeet_job_url(board, p['title'], p['uid']),
+                            p['location'], 'Comeet'))
+            tried.append('comeet board (%d positions)' % len(pos))
+        except Exception as e:
+            tried.append('comeet board failed: %s' % e)
+    # 4. דף הקריירה של החברה
     if not out and c.get('careers_url'):
         try:
             code, html = fetch(c['careers_url'])
@@ -70,25 +121,30 @@ def board_rows(c):
                     code2, html2 = fetch(board)
                     pos = comeet_positions(html2) if code2 == 200 else []
                     for p in pos:
-                        out.append((p['title'], p['url'] or comeet_job_url(board, p['title'], p['uid']),
+                        out.append((p['title'], p.get('url') or comeet_job_url(board, p['title'], p['uid']),
                                     p['location'], 'Comeet'))
                     tried.append('comeet')
                 else:
                     pos = comeet_positions(html) or greenhouse_positions(html)
                     for p in pos:
-                        out.append((p['title'], p['url'] or p['uid'], p['location'], 'Careers'))
+                        out.append((p['title'], p.get('url') or p['uid'], p['location'], 'Careers'))
                     tried.append('careers page (%d positions)' % len(pos))
             else:
                 tried.append('careers page HTTP %s' % code)
         except Exception as e:
             tried.append('careers page failed: %s' % e)
+    # 5. לינקדאין, כשלא נקרא שום לוח
+    if not out:
+        li = linkedin_rows(c['name'])
+        tried.append('linkedin (%s)' % ('blocked' if li is None else '%d' % len(li)))
+        out += li or []
     return out, tried
 
 
 def main():
     days = int(sys.argv[1]) if len(sys.argv) > 1 else 2
     comps = sql(
-        "select distinct c.id, c.name, c.website, c.careers_url from gold_recruiters g "
+        "select distinct c.id, c.name, c.website, c.careers_url, c.comeet_id from gold_recruiters g "
         "join companies c on c.id = g.company_id "
         "where g.contacted_at >= now() - interval '%d days' order by c.name" % days) or []
     say('companies asked in the last %d day(s): %d' % (days, len(comps)))
@@ -107,9 +163,9 @@ def main():
             kept += 1
         say('  %-28s %3d open, %d on target  [%s]' % (c['name'][:28], len(rows), kept,
                                                      ', '.join(tried) or 'no source'))
-        if not tried:
+        if not rows:
             none.append(c['name'])
-    say('on target: %d. companies with no source at all: %d %s' % (len(found), len(none), none))
+    say('on target: %d. companies where no source returned any posting (not the same as no jobs): %d %s' % (len(found), len(none), none))
     print(json.dumps(found, ensure_ascii=False))
 
 
