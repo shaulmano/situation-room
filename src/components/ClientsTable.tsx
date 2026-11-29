@@ -293,11 +293,16 @@ function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who: Clien
   const first = (who.name || '').trim().split(/\s+/)[0] || 'there';
   const text = followText(first, j);
   const { due, days } = followDue(j);
-  if (!due && !j.followupAt) return null;
+  if (!j.appId || j.closed || !j.appliedAt) return null;
+  // 29.11.2026, שאול: "פעיל רק אחרי שבוע מתאריך ההגשה". הכפתור תמיד בשורה, ועד אז מושבת.
+  if (!due && !j.followupAt) {
+    const left = Math.max(1, 7 - (days ?? 0));
+    return <button className="hx-b" disabled title={`פולו אפ יופעל אחרי שבוע מההגשה, בעוד ${left} ${left === 1 ? 'יום' : 'ימים'}`}>פולו אפ</button>;
+  }
   return (<>
     {due
       ? <button className="hx-b" title={`עברו ${days} ימים ${j.followupAt ? 'מהפולו אפ האחרון' : 'מההגשה'}. פותח הודעה מוכנה באנגלית אל ${who.name}`} onClick={() => setOpen(!open)}>{j.followupAt ? 'פולו אפ נוסף' : 'פולו אפ'}</button>
-      : <span className="hx-tag gray" title="נשלח פולו אפ. הכפתור יחזור אחרי שבוע">פולו אפ נשלח לפני {days} ימים</span>}
+      : <button className="hx-b" disabled title={`נשלח פולו אפ לפני ${days} ימים. הכפתור יופעל שוב אחרי שבוע`}>פולו אפ נשלח</button>}
     {open && due && (
       <div className="hx-act" style={{ flexBasis: '100%' }}>
         <div className="hx-actt"><b>פולו אפ אל {who.name}</b><span>באנגלית. העתק ושלח בלינקדאין, ואז שלחתי</span></div>
