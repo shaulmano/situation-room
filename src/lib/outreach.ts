@@ -237,6 +237,20 @@ function shortTitle(title: string): string {
   return words.length > 6 ? words.slice(0, 6).join(' ') : head;
 }
 
+// 29.11.2026. איפה הוגשה המועמדות, לפי הכתובת של המודעה. הנוסח למגייסת
+// אומר "הגשתי דרך לינקדאין" או "דרך קומיט", ואת זה אי אפשר לנחש: הכתובת
+// היא הראיה היחידה. אתר החברה עצמו הוא ברירת המחדל.
+export function appliedVia(url?: string | null): string {
+  const u = (url ?? '').toLowerCase();
+  if (u.includes('linkedin.com')) return 'LinkedIn';
+  if (u.includes('comeet.')) return 'Comeet';
+  if (u.includes('greenhouse.io')) return 'Greenhouse';
+  if (u.includes('lever.co')) return 'Lever';
+  if (u.includes('smartrecruiters.com')) return 'SmartRecruiters';
+  if (u.includes('myworkdayjobs.com')) return 'Workday';
+  return 'the company website';
+}
+
 export function referralMessage(opts: {
   contactName: string;
   company: string;
@@ -292,12 +306,25 @@ export function referralMessage(opts: {
   //
   // בשורה נפרדת ולא בתוך המשפט, כדי שאפשר יהיה להעתיק אותה או ללחוץ
   // עליה בלי לקרוא את כל ההודעה.
+  const link = cleanJobUrl(opts.jobUrl);
+  // 29.11.2026, שאול: הגשתי דרך האתר ואני כותב למגייסת, אז הנוסח אחר.
+  // בלי "ראיתי שאתה עובד ב...", ועם המקום שבו הוגש והקישור בשורה אחת.
+  if (opts.applied && !opts.agency && isRecruiter(opts.contactTitle)) {
+    const where = appliedVia(opts.jobUrl);
+    return [
+      `Hi ${firstName(opts.contactName)},`,
+      `I applied to the ${title} position via ${where}${link ? ` ${link}` : ''}`,
+      `I'm attaching my CV personally.`,
+      `I would be glad if you could take a look.`,
+      'Thanks,',
+      'Shaul',
+    ].join('\n');
+  }
   const lines = [
     `Hi ${firstName(opts.contactName)},`,
     `I saw that you work at ${company}.`,
     ask,
   ];
-  const link = cleanJobUrl(opts.jobUrl);
   if (link) lines.push('', `The role: ${link}`);
   lines.push('', 'Thanks a lot,', 'Shaul');
   return lines.join('\n');
