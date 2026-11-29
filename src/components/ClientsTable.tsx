@@ -322,8 +322,9 @@ function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who?: Clie
   </>);
 }
 
+// 29.11.2026, שאול חיפש Enercon ומצא אפס: מקלדת עברית בטלפון מוסיפה לטקסט לועזי סימני כיוון בלתי נראים (RLM/LRM), והמילה לא הייתה שווה לעצמה. עכשיו הם מוסרים לפני ההשוואה.
 // חיפוש חופשי (29.11.2026, שאול: "החיפוש לפי מילות חיפוש לא מוצא כלום"). עד היום הביטוי כולו נחפש כרצף אחד, ולכן שתי מילים בסדר אחר או עם מילה באמצע לא נמצאו. עכשיו כל מילה בנפרד, והכול חייב להופיע.
-const hay = (t: string) => t.toLowerCase().replace(/["'׳״.,()/\\-]+/g, ' ').replace(/\s+/g, ' ');
+const hay = (t: string) => t.toLowerCase().replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/["'׳״.,()/\\-]+/g, ' ').replace(/\s+/g, ' ');
 function matchQ(text: string, q: string): boolean {
   const toks = hay(q).split(' ').filter(Boolean);
   if (!toks.length) return true;
