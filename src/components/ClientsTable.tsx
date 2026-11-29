@@ -352,6 +352,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                 {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
                 {entered && <em className={'hx-tag' + (entered.fresh ? '' : ' gray')} title="מתי הסריקה הכניסה את המשרה לחדר המצב. זה לא תאריך הפרסום.">{entered.text}</em>}
                 {j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה{j.priorApplied ? ` ב-${new Date(j.priorApplied).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ''}</em>}
+                {j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}
               </div>
               <div className="hx-acts">
                 {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
@@ -517,7 +518,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   const jfeed = useMemo(() => (() => {
     const all = pageFeed.filter((f) => (!newOnly || isNew(f)) && pfit(f, proc) && jfit(f, jobGroup, jstatus));
     // 29.11.2026, שאול: קודם מה שלא הוגש, מהחדש לישן. מתחת, מה שהוגש, מהחדש לישן לפי מועד ההגשה. בסינון "הוגשו" קודם מי שמוכן לפולו אפ.
-    const isSub = (f: FeedItem) => f.job.applied || f.job.priorApplied !== null;
+    const isSub = (f: FeedItem) => f.job.applied || f.job.priorApplied !== null || f.job.priorDismissed;
     return [...all.filter((f) => !isSub(f)), ...all.filter(isSub).sort((a, b) => (proc === 'process' ? Number(followDue(b.job).due) - Number(followDue(a.job).due) : 0) || (a.job.appliedDays ?? 999) - (b.job.appliedDays ?? 999))];
   })(), [pageFeed, jobGroup, jstatus, clientById, newOnly, proc]);
   const base = (newOnly ? pageFeed.filter(isNew) : pageFeed);
@@ -583,7 +584,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
                   )}
                   {c.jobs.map((j) => (
                     <div key={j.id} className={"hx-job" + (j.priorApplied !== null ? " hx-prior" : "")}>
-                      <div className="hx-jt"><b>{j.title}</b>{j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה</em>}<span>{j.company}{j.applied && j.appliedDays !== null ? ` · הוגשה לפני ${j.appliedDays} ימים${j.silent ? ' · בלי מענה' : ''}` : (jobAge(j.posted, j.seenAt)?.label ? ` · ${jobAge(j.posted, j.seenAt)!.label}` : '')}</span></div>
+                      <div className="hx-jt"><b>{j.title}</b>{j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה</em>}{j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}<span>{j.company}{j.applied && j.appliedDays !== null ? ` · הוגשה לפני ${j.appliedDays} ימים${j.silent ? ' · בלי מענה' : ''}` : (jobAge(j.posted, j.seenAt)?.label ? ` · ${jobAge(j.posted, j.seenAt)!.label}` : '')}</span></div>
                       <div className="hx-stage"><Bar stage={j.stage} /><small>{STAGES[j.stage - 1]}</small></div>
                       <div className="hx-acts">
                         {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}

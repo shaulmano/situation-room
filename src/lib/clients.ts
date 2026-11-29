@@ -26,6 +26,8 @@ export type ClientJob = {
   posted: string | null;
   /** הוגשה כבר משרה באותה חברה ובאותה כותרת (עותק אחר של אותה מודעה): תאריך ההגשה. סימון לקריאה בלבד, כמו במסכים האחרים. */
   priorApplied: string | null;
+  /** ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, מלוח אחר. מסומן ולא מוסתר. */
+  priorDismissed: boolean;
   location: string | null;
   /** ימים מאז ההגשה, רק למשרה שהוגשה. */
   appliedDays: number | null; appliedAt: string | null; followupAt: string | null; silent: boolean;
@@ -74,7 +76,7 @@ export type Orphan = { company: string; jobs: { id: string; title: string; url: 
 export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans: Orphan[]; feed: FeedItem[]; error?: string }> {
   try {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const [contacts, gold, matches, apps, aliasRows, prior] = await Promise.all([
+    const [contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
       pageAll((a, b) => sb.from('contacts')
         .select('id, full_name, title, company, company_key, linkedin_url, email, phone, note, connected_on, contacted_at, replied_at, '
           + 'reply_done_at, reply_text, reply_draft, first_pitch_at, li_seen_at, invite_accepted_at, left_company_at, last_job_id, skipped_at')
@@ -89,9 +91,11 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       pageAll((a, b) => sb.from('applications')
         .select('id, job_id, status, stage, sent_at, note, followup_at, jobs(id, title, company, url, first_seen, posted)').order('id').range(a, b)),
       pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b)),
+      pageAll((a, b) => sb.from('jobs').select('id, title, company').not('dismissed_at', 'is', null).gte('first_seen', since).order('id').range(a, b)).catch(() => []),
       pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => []),
     ]);
 
+    const dismissedPosting = new Set<string>((dismissedRows as any[]).map((r) => postingKey(r.company, r.title)));
     const alias = new Map<string, string>(aliasRows.map((r: any) => [r.alias_key, r.company_key]));
     const keyOf = (name?: string | null) => { const k = companyKey(name); return k ? (alias.get(k) ?? k) : ''; };
 
@@ -121,7 +125,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       if (!prev || st > prev.stage) {
         m.set(dk, {
           id: j.id, dk, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
-          priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
+          priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, priorDismissed: !applied && !appliedIds.has(j.id) && dismissedPosting.has(postingKey(j.company, j.title)), title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
           appliedDays: applied && sentAt ? Math.max(0, Math.round((Date.now() - new Date(sentAt).getTime()) / 864e5)) : null,
           appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
           silent: applied && status === 'silent', appId: appId ?? null, closed, closeReason,
