@@ -51,7 +51,7 @@ function StepButtons({ j, friends }: { j: import('@/lib/clients').ClientJob; fri
   async function submitApplied(f: Client | null) {
     local(j.id, true, 'applied', j.title);
     if (selVia) {
-      if (!(await post('/api/jobs/applied', { id: j.id, internal: true }))) { local(j.id, false); return; }
+      if (!(await post('/api/jobs/applied', { id: j.id, internal: true, also_direct: selDirect }))) { local(j.id, false); return; }
       if (f && f.kind === 'contact') {
         setBusy(true);
         const r = await fetch('/api/contacts', { method: 'PATCH', headers: { 'content-type': 'application/json' },
@@ -59,8 +59,7 @@ function StepButtons({ j, friends }: { j: import('@/lib/clients').ClientJob; fri
         setBusy(false);
         if (!r || !r.ok) { alert('ההגשה נרשמה, אבל הסימון על איש הקשר לא נשמר.'); }
       }
-      // ישירות וגם דרך מכר: ההגשה כבר רשומה, והקריאה השנייה לא יוצרת שורה נוספת.
-      if (selDirect) await post('/api/jobs/applied', { id: j.id });
+      // ישירות וגם דרך מכר: שורת הגשה אחת, והעמודה also_direct רושמת את הישיר.
     } else if (!(await post('/api/jobs/applied', { id: j.id }))) { local(j.id, false); return; }
     setSelVia(false); setSelDirect(false); refresh();
   }
@@ -370,6 +369,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
             <div className="hx-job">
               <div className="hx-jt"><b>{j.title}</b><span>{f.company}{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
                 {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
+                {j.applied && j.alsoDirect && <em className="hx-tag gray" title="הוגשה גם ישירות באתר וגם דרך מכר או HR">גם ישירות</em>}
                 {entered && <em className={'hx-tag' + (entered.fresh ? '' : ' gray')} title="מתי הסריקה הכניסה את המשרה לחדר המצב. זה לא תאריך הפרסום.">{entered.text}</em>}
                 {j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה{j.priorApplied ? ` ב-${new Date(j.priorApplied).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ''}</em>}
                 {j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}

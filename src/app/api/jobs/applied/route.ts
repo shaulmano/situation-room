@@ -28,7 +28,7 @@ async function fetchPoster(jobId: string) {
 // Applying happens on someone else's site, so nothing can observe it. This is
 // the one thing only Shaul can tell the system, and it has to cost one tap.
 export async function POST(req: NextRequest) {
-  const { id, cv_id, internal, recruiter_url, recruiter_name, messaged } = await req.json();
+  const { id, cv_id, internal, recruiter_url, recruiter_name, messaged, also_direct } = await req.json();
   if (!id) return NextResponse.json({ error: 'missing id' }, { status: 400 });
 
   const sb = serverClient();
@@ -61,6 +61,10 @@ export async function POST(req: NextRequest) {
   // כבר סומנה הוגשה והוא מבהיר שזה היה פנימית: מתקנים את הערוץ, לא יוצרים שורה שנייה.
   if (error && internal) {
     await sb.from('applications').update({ channel: 'internal' }).eq('gmail_thread_id', `manual:${job.id}`);
+  }
+  // הוגש גם ישירות באתר וגם דרך מכר: הערוץ נשאר internal, והעמודה רושמת את הישיר.
+  if (also_direct === true) {
+    await sb.from('applications').update({ also_direct: true }).eq('gmail_thread_id', `manual:${job.id}`);
   }
   // הגשה פנימית אינה צריכה מפרסם: הפנייה היא למי שעובד שם. אבל אם הוא נתן
   // למי פנה, זה נרשם כבקשת חברות שיצאה (poster_request_at), ולכן המגייס נכנס

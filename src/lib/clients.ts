@@ -32,7 +32,7 @@ export type ClientJob = {
   viaRequest: boolean;
   location: string | null;
   /** ימים מאז ההגשה, רק למשרה שהוגשה. */
-  appliedDays: number | null; appliedAt: string | null; followupAt: string | null; silent: boolean;
+  alsoDirect: boolean; viaInternal: boolean; appliedDays: number | null; appliedAt: string | null; followupAt: string | null; silent: boolean;
   /** מזהה שורת ההגשה, כדי לרשום ראיון או סגירה. */
   appId: string | null; closed: boolean;
   /** למה נסגרה: נדחה, המשרה נסגרה או הצעה. */
@@ -91,7 +91,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
         .eq('jobs.on_target', true).is('jobs.dismissed_at', null).is('jobs.closed_at', null)
         .gte('jobs.first_seen', since).order('job_id').range(a, b), 1000, 4000),
       pageAll((a, b) => sb.from('applications')
-        .select('id, job_id, status, stage, sent_at, note, followup_at, jobs(id, title, company, url, first_seen, posted, via_request)').order('id').range(a, b)),
+        .select('id, job_id, status, stage, sent_at, note, followup_at, channel, also_direct, jobs(id, title, company, url, first_seen, posted, via_request)').order('id').range(a, b)),
       pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b)),
       pageAll((a, b) => sb.from('jobs').select('id, title, company').not('dismissed_at', 'is', null).gte('first_seen', since).order('id').range(a, b)).catch(() => []),
       pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => []),
@@ -111,7 +111,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       if (a.job_id) appliedIds.add(a.job_id);
       if (a.jobs?.company && a.jobs?.title) appliedPosting.set(postingKey(a.jobs.company, a.jobs.title), a.sent_at ?? '');
     }
-    const put = (j: any, applied: boolean, status?: string | null, stage?: string | null, sentAt?: string | null, appId?: string | null, note?: string | null, followupAt?: string | null) => {
+    const put = (j: any, applied: boolean, status?: string | null, stage?: string | null, sentAt?: string | null, appId?: string | null, note?: string | null, followupAt?: string | null, internal = false, alsoDirect = false) => {
       if (!j?.id) return;
       // 27.11.2026: משרה בלי שם חברה (דיאלוג, SQLink) קיבלה מפתח ריק ונעלמה מהמסך. עכשיו כל אחת היא שורה נפרדת בחברות בלי איש קשר.
       const k = keyOf(j.company) || (applied ? '' : '__nc:' + j.id); if (!k) return;
@@ -129,7 +129,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
           id: j.id, dk, viaRequest: !!j.via_request, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
           priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, priorDismissed: !applied && !appliedIds.has(j.id) && dismissedPosting.has(postingKey(j.company, j.title)), title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
           appliedDays: applied && sentAt ? Math.max(0, Math.round((Date.now() - new Date(sentAt).getTime()) / 864e5)) : null,
-          appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
+          alsoDirect: applied && alsoDirect, viaInternal: applied && internal, appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
           silent: applied && status === 'silent', appId: appId ?? null, closed, closeReason,
           ageDays: j.first_seen ? Math.max(0, Math.round((Date.now() - new Date(j.first_seen).getTime()) / 864e5)) : null,
         });
@@ -137,7 +137,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       jobsByCo.set(k, m);
     };
     for (const m of matches) put(m.jobs, false);
-    for (const a of apps) put(a.jobs, true, a.status, a.stage, a.sent_at, a.id, a.note, a.followup_at);
+    for (const a of apps) put(a.jobs, true, a.status, a.stage, a.sent_at, a.id, a.note, a.followup_at, a.channel === 'internal', !!a.also_direct);
 
     type Extra = 'note' | 'connectedOn' | 'acceptedAt' | 'contactedAt' | 'repliedAt';
     // מי שכבר קיבל ממנו פנייה ראשונה (גל מאי) או שיש איתו שיחה: לא מציעים לו הודעה כללית נוספת.
