@@ -163,6 +163,7 @@ def main():
                 sql("update jobs set live_checked_at = now() where id = %s" % q(j["id"]))
         else:
             unknown += 1
+            print("  unknown: %s | %s | %s" % (j["source"], j["company"], url[:90]))
         if throttled:
             print("throttled by LinkedIn after %d jobs, stopping this run" % (n + 1))
             break
