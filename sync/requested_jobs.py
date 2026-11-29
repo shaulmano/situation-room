@@ -150,7 +150,12 @@ def main():
     say('companies asked in the last %d day(s): %d' % (days, len(comps)))
     found, none = [], []
     for c in comps:
-        rows, tried = board_rows(c)
+        try:
+            rows, tried = board_rows(c)
+        except Exception as e:
+            # חברה אחת שנכשלה לא מפילה את הריצה, והיא מדווחת כלא נקראה.
+            say('  %-28s FAILED: %s: %s' % (c['name'][:28], type(e).__name__, e))
+            rows, tried = [], ['failed']
         kept = 0
         seen = set()
         for t, u, loc, src in rows:
