@@ -535,6 +535,8 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   // 28.11.2026, שאול: "בלוק עם כל הדברים שמייצגים את המספר, והם לא נעלמים עד שאני מסיים". אותו תנאי בדיוק כמו המספר על הטאב (api/nav-counts).
   const isNow = (c: Client) => c.urgent || (!!c.acceptedAt && !!c.next?.startsWith('לשלוח'));
   const nowList = useMemo(() => clients.filter(isNow).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.activityAt.localeCompare(a.activityAt)), [clients]);
+  // איפה נפתח הפאנל: בבלוק "מחכה לך עכשיו" או ברשימה. לפני כן הוא נפתח רק בבלוק, ולחיצה בשורה ברשימה לא הראתה כלום (29.11.2026).
+  const [host, setHost] = useState(false);
   const renderRow = (c: Client, inBlock: boolean) => (
           <div key={(inBlock ? 'n:' : '') + c.id} data-act={c.activityAt} data-urgent={c.urgent ? 1 : 0} className={'hx-rowwrap' + (c.urgent ? ' urgent' : '')}>
             <div className="hx-row">
@@ -548,7 +550,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
               <div><span className={'hx-pill ' + c.status} title={c.status === 'friend' ? 'חבר בלינקדאין' : c.status === 'requested' ? 'נשלחה בקשת חברות וממתינים לאישור' : 'עוד לא חבר ולא נשלחה בקשה'}>{SL[c.status]}</span></div>
               <div className="hx-jobs">
                 {c.jobs.length
-                  ? <button className="hx-jlink" title="פתח את המשרות של הלקוח" onClick={() => toggle(c.id, 'jobs')}><b>{c.jobs.length}</b> <span>{c.jobs[0].title}</span></button>
+                  ? <button className="hx-jlink" title="פתח את המשרות של הלקוח" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}><b>{c.jobs.length}</b> <span>{c.jobs[0].title}</span></button>
                   : <span className="mut">אין משרה</span>}
               </div>
               <div className="hx-stage">
@@ -557,21 +559,21 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
               </div>
               <div className={'hx-next' + (c.urgent || c.next?.startsWith('פנה ישירות') ? ' red' : '')}>
                 {c.next && /^(לשלוח|פנה ישירות)/.test(c.next) && (c.jobs.length > 0 || c.kind === 'contact')
-                  ? <button className="hx-nbtn" title={c.next?.startsWith('פנה ישירות') ? `הוגשו ${SILENT_LIMIT} הגשות ויותר בלי מענה. פנה ישירות למגייס במקום להגיש עוד` : 'פותח נוסח מוכן ושם הקובץ לצירוף, ושלחתי או לא לפנות'} onClick={() => setAct(act === c.id ? null : c.id)}>{c.next}</button>
-                  : c.urgent ? <button className="hx-nbtn" title="פותח את מה שהוא כתב לך ותשובה מוצעת" onClick={() => toggle(c.id, 'jobs')}>{c.next}</button>
+                  ? <button className="hx-nbtn" title={c.next?.startsWith('פנה ישירות') ? `הוגשו ${SILENT_LIMIT} הגשות ויותר בלי מענה. פנה ישירות למגייס במקום להגיש עוד` : 'פותח נוסח מוכן ושם הקובץ לצירוף, ושלחתי או לא לפנות'} onClick={() => { setHost(inBlock); setAct(act === c.id ? null : c.id); }}>{c.next}</button>
+                  : c.urgent ? <button className="hx-nbtn" title="פותח את מה שהוא כתב לך ותשובה מוצעת" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}>{c.next}</button>
                   : c.skipped && c.kind === 'contact' ? <Unskip c={c} />
                   : (c.next ?? '—')}
               </div>
               <div className="hx-gos">
-                <button className={'hx-go' + (view?.id === c.id && view.tab === 'jobs' ? ' on' : '')} title="פותח את המשרות, התגובה והפעולות של הלקוח" onClick={() => toggle(c.id, 'jobs')}>פעולות</button>
-                <button className={'hx-go' + (view?.id === c.id && view.tab === 'edit' ? ' on' : '')} title="עריכת שם, תפקיד, חברה, טלפון, מייל והערה" onClick={() => toggle(c.id, 'edit')}>עדכן פרטים</button>
+                <button className={'hx-go' + (view?.id === c.id && view.tab === 'jobs' ? ' on' : '')} title="פותח את המשרות, התגובה והפעולות של הלקוח" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}>פעולות</button>
+                <button className={'hx-go' + (view?.id === c.id && view.tab === 'edit' ? ' on' : '')} title="עריכת שם, תפקיד, חברה, טלפון, מייל והערה" onClick={() => (setHost(inBlock), toggle(c.id, 'edit'))}>עדכן פרטים</button>
               </div>
             </div>
-            {act === c.id && inBlock === isNow(c) && <ActionPanel c={c} onDone={() => setAct(null)} />}
-            {view?.id === c.id && inBlock === isNow(c) && view.tab === 'edit' && (
+            {act === c.id && inBlock === host && <ActionPanel c={c} onDone={() => setAct(null)} />}
+            {view?.id === c.id && inBlock === host && view.tab === 'edit' && (
               <div className="hx-detail"><Editor key={c.id} c={c} /></div>
             )}
-            {view?.id === c.id && inBlock === isNow(c) && view.tab === 'jobs' && (
+            {view?.id === c.id && inBlock === host && view.tab === 'jobs' && (
               <div className="hx-detail">
                 <button className="hx-b hx-close" title="סוגר את הבלוק" onClick={() => { setView(null); setAct(null); }}>סגור ✕</button>
                 {c.replyText && <ReplyBox c={c} />}
@@ -580,7 +582,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
                     <div className="hx-job">
                       <div className="mut">אין כרגע משרה מתאימה בחברה הזאת. כשתיכנס, הלקוח יעלה כאן לבד.</div>
                       {c.next?.startsWith('לשלוח') && (
-                        <div className="hx-acts"><button className="hx-b main" title="מכין הודעת היכרות כללית, בלי משרה" onClick={() => setAct(c.id)}>הכן הודעת היכרות</button></div>
+                        <div className="hx-acts"><button className="hx-b main" title="מכין הודעת היכרות כללית, בלי משרה" onClick={() => { setHost(inBlock); setAct(c.id); }}>הכן הודעת היכרות</button></div>
                       )}
                     </div>
                   )}
@@ -591,7 +593,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
                       <div className="hx-acts">
                         {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
                         <StepButtons j={j} friends={friendsOf(c)} />
-                        {!j.applied && c.kind !== 'prior' && <button className="hx-b main" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : 'פותח נוסח בקשת חברות מוכן למשרה הזאת'} onClick={() => setAct(c.id)}>
+                        {!j.applied && c.kind !== 'prior' && <button className="hx-b main" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : 'פותח נוסח בקשת חברות מוכן למשרה הזאת'} onClick={() => { setHost(inBlock); setAct(c.id); }}>
                           {c.status === 'friend' ? 'הכן הודעה' : 'הכן בקשת חברות'}</button>}
                       </div>
                     </div>
