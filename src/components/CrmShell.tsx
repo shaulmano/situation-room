@@ -82,12 +82,12 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
     let dead = false;
     const apply = (d: any) => setCounts({ '/clients': d.urgent ?? 0, urgent: d.replied ?? 0, '/with-friends': d.jobsWith ?? 0, '/no-friends': d.jobsWithout ?? 0 });
     // מציג מיד את המספרים האחרונים, ושולף מחדש רק אם עברו 30 שניות. לפני כן כל מעבר מסך הפעיל חישוב מלא.
-    const load = (force: boolean) => {
+    const load = (force: boolean, fresh = false) => {
       if (path.startsWith('/login') || path.startsWith('/auth')) return;
       let cached: { at: number; d: any } | null = null;
       try { cached = JSON.parse(sessionStorage.getItem('navCounts') || 'null'); } catch {}
       if (cached) { apply(cached.d); if (!force && Date.now() - cached.at < 30_000) return; }
-      fetch('/api/nav-counts', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      fetch('/api/nav-counts' + (fresh ? '?fresh=1' : ''), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (dead || !d) return;
         apply(d);
         // 29.11.2026, שאול: "הריפרש שלך לא עדכני". המספר בתפריט התעדכן והמסך הפתוח נשאר ישן (רינדור בשרת). אם המספרים השתנו מאז הפעם הקודמת, יש נתונים חדשים, ואז מרעננים את המסך. בלי שינוי אין רענון.
@@ -96,9 +96,11 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
       }).catch(() => {});
     };
     load(false);
+    const onAct = () => load(true, true);
+    window.addEventListener('nav-counts-refresh', onAct);
     const onVis = () => { if (document.visibilityState === 'visible') load(false); };
     document.addEventListener('visibilitychange', onVis);
-    return () => { dead = true; document.removeEventListener('visibilitychange', onVis); };
+    return () => { dead = true; document.removeEventListener('visibilitychange', onVis); window.removeEventListener('nav-counts-refresh', onAct); };
   }, [path]);
   // מסך ההתחברות וחזרת ההתחברות בלי תפריט.
   if (path.startsWith('/login') || path.startsWith('/auth')) return <>{children}</>;

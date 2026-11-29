@@ -8,8 +8,9 @@ export const dynamic = 'force-dynamic';
 // אותו חישוב בדיוק כמו מסך המטלות: לקוחות שמחכים לפעולה, וכמה מהם ענו.
 // 29.11.2026, שאול: "הטעינה של כל העמודים איטית". כל מעבר מסך הריץ כאן loadClients מלא (אלפי שורות) במקביל לטעינת המסך עצמו. תוצאה שמורה 30 שניות בזיכרון של השרת.
 let memo: { at: number; body: any } | null = null;
-export async function GET() {
-  if (memo && Date.now() - memo.at < 30_000) return NextResponse.json(memo.body);
+export async function GET(req: Request) {
+  const fresh = new URL(req.url).searchParams.has('fresh');
+  if (!fresh && memo && Date.now() - memo.at < 30_000) return NextResponse.json(memo.body);
   const sb = serverClient();
   const cl = await loadClients(sb);
   const list = cl.error ? [] : cl.clients.filter((c) => !!c.next && !c.next.startsWith('מחכה'));

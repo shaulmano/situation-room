@@ -411,6 +411,8 @@ export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[
       lastTimer.current = setTimeout(() => setLast(null), 15000);
     } else { undo.current.get(jobId)?.(); undo.current.delete(jobId); setLast(null); }
     setVer((v) => v + 1);
+    // המספר בתפריט לא נשאר ישן אחרי סימון (29.11.2026, שאול: "העדכון לא קורה מיידית").
+    setTimeout(() => window.dispatchEvent(new Event('nav-counts-refresh')), 1500);
   };
   async function undoLast() {
     if (!last) return;
@@ -424,7 +426,7 @@ export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[
     if (!r || !r.ok) { alert('הביטול לא נשמר. נסה שוב.'); start(() => router.refresh()); return; }
     start(() => router.refresh());
   }
-  const refresh = () => { start(() => router.refresh()); };
+  const refresh = () => { start(() => router.refresh()); window.dispatchEvent(new Event('nav-counts-refresh')); };
   const clients = useMemo(() => props.clients.slice(), [props.clients, ver]);
   const feed = useMemo(() => props.feed.filter((f) => !f.job.closed), [props.feed, ver]);
   return (
