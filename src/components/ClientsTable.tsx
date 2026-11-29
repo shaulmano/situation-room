@@ -407,7 +407,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                   : c.next && /^(לשלוח|פנה ישירות)/.test(c.next)
                   ? <button className="hx-nbtn" title="פותח נוסח מוכן על המשרה הזאת, ושלחתי או לא לפנות" onClick={() => setAct(act === c.id + j.dk ? null : c.id + j.dk)}>{c.next}</button>
                   : <span className="mut">{c.next ?? '—'}</span>}
-                {!j.applied && c.kind !== 'prior' && !(c.next && /^(לשלוח|פנה ישירות)/.test(c.next)) && (
+                {c.kind !== 'prior' && (j.applied || !(c.next && /^(לשלוח|פנה ישירות)/.test(c.next))) && (
                   <button className="hx-nbtn" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : 'פותח נוסח בקשת חברות למשרה הזאת'} onClick={() => setAct(act === c.id + j.dk ? null : c.id + j.dk)}>{c.status === 'friend' ? 'הכן הודעה' : 'הכן בקשת חברות'}</button>
                 )}
                 {act === c.id + j.dk && <ActionPanel c={c} forJob={j} onDone={() => setAct(null)} />}
