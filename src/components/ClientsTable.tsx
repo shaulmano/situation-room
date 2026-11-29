@@ -274,7 +274,8 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
  * אין כאן מצב משלו. כל כפתור כותב לאותה משרה ולאותו לקוח כמו במסך "לפי לקוח",
  * והרענון טוען את שניהם מחדש מאותם נתונים.
  */
-function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf }: {
+function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, page }: {
+  page: 'clients' | 'with' | 'without';
   feed: FeedItem[]; clients: Client[]; q: string; filterNote: string; shown: number; setShown: (n: number) => void; friendsOf: (c: Client) => Client[];
 }) {
   const [act, setAct] = useState<string | null>(null);
@@ -633,7 +634,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
       {false && mode === 'jobs' && (
         <button className="hx-b hx-back" title="חוזר לרשימת הלקוחות ומנקה את הסינונים" onClick={() => { setNewOnly(false); setJobGroup('all'); setJstatus('all'); setQ(''); go(); setMode('clients'); setShown(40); window.scrollTo({ top: 0 }); }}>← חזרה לכל הלקוחות</button>
       )}
-      {mode === 'jobs' ? <JobsFeed feed={jfeed} clients={clients} q={q} filterNote={(newOnly ? ' נכנסו ב-3 הימים האחרונים (72 שעות).' : '') + (jobGroup === 'all' ? '' : jobGroup === 'none' ? ' סוג: חברות בלי לקוח.' : ` סוג: ${GL[jobGroup]}.`) + (jstatus === 'all' ? '' : jstatus === 'noclient' ? ' חברות: בלי לקוח.' : ` חברות: ${SL[jstatus]}.`)} shown={shown} setShown={setShown} friendsOf={friendsOf} /> : (
+      {mode === 'jobs' ? <JobsFeed page={page} feed={jfeed} clients={clients} q={q} filterNote={(newOnly ? ' נכנסו ב-3 הימים האחרונים (72 שעות).' : '') + (jobGroup === 'all' ? '' : jobGroup === 'none' ? ' סוג: חברות בלי לקוח.' : ` סוג: ${GL[jobGroup]}.`) + (jstatus === 'all' ? '' : jstatus === 'noclient' ? ' חברות: בלי לקוח.' : ` חברות: ${SL[jstatus]}.`)} shown={shown} setShown={setShown} friendsOf={friendsOf} /> : (
       <div className="hx-card hx-table">
         <div className="hx-cnt">מציג <b>{Math.min(shown, rows.length)}</b> מתוך <b>{rows.length}</b>
           {rows.length < inGroup.length && <span className="mut"> · {inGroup.length - rows.length} מוסתרים בגלל הסינון, מתוך {inGroup.length} בסוג הזה</span>}</div>
