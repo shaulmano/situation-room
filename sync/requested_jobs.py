@@ -4,7 +4,7 @@
 מגייסת, ותחפש משרות אצלם באתר הבית או דרך לינקדאין. תתייג: נמצאה על ידי
 בקשת חברות."
 
-    python sync/requested_jobs.py [ימים אחורה, ברירת מחדל 2]
+    python sync/requested_jobs.py [ימים אחורה, ברירת מחדל 14] [מקסימום חברות לריצה, 50]
 
 stdout הוא JSON נקי לצינור אל `seo_jobs.py`, והאבחון ל-stderr. כל שורה
 נושאת `via_request`, ו-seo_jobs כותב אותה בלי להדליק את דגל הרדאר.
@@ -230,12 +230,26 @@ def board_rows(c):
 
 
 def main():
-    days = int(sys.argv[1]) if len(sys.argv) > 1 else 2
+    days = int(sys.argv[1]) if len(sys.argv) > 1 else 14
+    cap = int(sys.argv[2]) if len(sys.argv) > 2 else 50
     comps = sql(
-        "select distinct c.id, c.name, c.website, c.careers_url, c.comeet_id from gold_recruiters g "
-        "join companies c on c.id = g.company_id "
-        "where g.contacted_at >= now() - interval '%d days' order by c.name" % days) or []
-    say('companies asked in the last %d day(s): %d' % (days, len(comps)))
+        "select c.id, c.name, c.website, c.careers_url, c.comeet_id, max(g.contacted_at) as last_req "
+        "from gold_recruiters g join companies c on c.id = g.company_id "
+        "where g.contacted_at >= now() - interval '%d days' "
+        "group by c.id, c.name, c.website, c.careers_url, c.comeet_id "
+        "order by max(g.contacted_at) desc" % days) or []
+    total = len(comps)
+    if total > cap:
+        # 29.11.2026: הטריים תמיד נבדקים, והשאר מתחלפים לפי היום, כך שכל חברה
+        # בחלון נבדקת תוך כמה ימים גם כשיש יותר מ-cap חברות.
+        import datetime
+        fresh_n = cap // 2
+        rest = comps[fresh_n:]
+        take = cap - fresh_n
+        off = (datetime.date.today().toordinal() * take) % len(rest)
+        rot = (rest + rest)[off:off + take]
+        comps = comps[:fresh_n] + rot
+    say('companies asked in the last %d day(s): %d, checking %d today' % (days, total, len(comps)))
     found, none = [], []
     for c in comps:
         try:
