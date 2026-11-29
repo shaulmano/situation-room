@@ -274,6 +274,49 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
  * אין כאן מצב משלו. כל כפתור כותב לאותה משרה ולאותו לקוח כמו במסך "לפי לקוח",
  * והרענון טוען את שניהם מחדש מאותם נתונים.
  */
+// פולו אפ למשרה שהוגשה (29.11.2026, שאול): אחרי שבוע, הודעה מוכנה באנגלית למי שבחברה. הכפתור פותח נוסח, "העתק" רק מעתיק, "שלחתי" רק רושם.
+function followText(first: string, j: import('@/lib/clients').ClientJob): string {
+  const d = j.appliedAt ? new Date(j.appliedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }) : '';
+  return `Hi ${first}, I applied for the ${j.title} position${j.url ? ` (${j.url})` : ''}${d ? ` on ${d}` : ''}. I would appreciate it if you could let me know the status.`;
+}
+function followDue(j: import('@/lib/clients').ClientJob): { due: boolean; days: number | null } {
+  if (!j.applied || j.closed || !j.appId || !j.appliedAt) return { due: false, days: null };
+  const last = j.followupAt ?? j.appliedAt;
+  const days = Math.floor((Date.now() - new Date(last).getTime()) / 864e5);
+  return { due: days >= 7, days };
+}
+function FollowUp({ j, who }: { j: import('@/lib/clients').ClientJob; who: Client }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const refresh = useContext(Refresh);
+  const first = (who.name || '').trim().split(/\s+/)[0] || 'there';
+  const text = followText(first, j);
+  const { due, days } = followDue(j);
+  if (!due && !j.followupAt) return null;
+  return (<>
+    {due
+      ? <button className="hx-b" title={`עברו ${days} ימים ${j.followupAt ? 'מהפולו אפ האחרון' : 'מההגשה'}. פותח הודעה מוכנה באנגלית אל ${who.name}`} onClick={() => setOpen(!open)}>{j.followupAt ? 'פולו אפ נוסף' : 'פולו אפ'}</button>
+      : <span className="hx-tag gray" title="נשלח פולו אפ. הכפתור יחזור אחרי שבוע">פולו אפ נשלח לפני {days} ימים</span>}
+    {open && due && (
+      <div className="hx-act" style={{ flexBasis: '100%' }}>
+        <div className="hx-actt"><b>פולו אפ אל {who.name}</b><span>באנגלית. העתק ושלח בלינקדאין, ואז שלחתי</span></div>
+        <textarea readOnly dir="ltr" rows={4} value={text} />
+        <div className="hx-acts">
+          <button className="hx-b" title="מעתיק את ההודעה בלבד" onClick={() => { navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => alert('ההעתקה נכשלה. סמן והעתק ידנית.')); }}>{copied ? 'הועתק' : 'העתק'}</button>
+          <button className="hx-b main" disabled={busy} title="רושם שנשלח פולו אפ. הכפתור יחזור אחרי שבוע" onClick={async () => {
+            setBusy(true);
+            const r = await fetch('/api/applications/followup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: j.appId }) }).catch(() => null);
+            setBusy(false);
+            if (!r || !r.ok) { alert('לא נשמר. נסה שוב.'); return; }
+            setOpen(false); refresh();
+          }}>שלחתי</button>
+        </div>
+      </div>
+    )}
+  </>);
+}
+
 function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, page }: {
   page: 'clients' | 'with' | 'without';
   feed: FeedItem[]; clients: Client[]; q: string; filterNote: string; shown: number; setShown: (n: number) => void; friendsOf: (c: Client) => Client[];
@@ -308,6 +351,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
               <div className="hx-acts">
                 {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
                 <StepButtons j={j} friends={cs[0] ? friendsOf(cs[0]) : []} />
+                {j.applied && cs[0] && <FollowUp j={j} who={cs.find((c) => c.status === 'friend') ?? cs[0]} />}
               </div>
             </div>
             {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). {f.company !== 'ללא שם חברה' && <a className="hx-b" title="חיפוש אנשים בחברה בלינקדאין, בלשונית חדשה" href={peopleAtCompanyHref(f.company, j.title) ?? undefined} target="_blank" rel="noreferrer">חפש מגייסים</a>}</div>}

@@ -28,7 +28,7 @@ export type ClientJob = {
   priorApplied: string | null;
   location: string | null;
   /** ימים מאז ההגשה, רק למשרה שהוגשה. */
-  appliedDays: number | null; silent: boolean;
+  appliedDays: number | null; appliedAt: string | null; followupAt: string | null; silent: boolean;
   /** מזהה שורת ההגשה, כדי לרשום ראיון או סגירה. */
   appId: string | null; closed: boolean;
   /** למה נסגרה: נדחה, המשרה נסגרה או הצעה. */
@@ -87,7 +87,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
         .eq('jobs.on_target', true).is('jobs.dismissed_at', null).is('jobs.closed_at', null)
         .gte('jobs.first_seen', since).order('job_id').range(a, b), 1000, 4000),
       pageAll((a, b) => sb.from('applications')
-        .select('id, job_id, status, stage, sent_at, note, jobs(id, title, company, url, first_seen, posted)').order('id').range(a, b)),
+        .select('id, job_id, status, stage, sent_at, note, followup_at, jobs(id, title, company, url, first_seen, posted)').order('id').range(a, b)),
       pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b)),
       pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => []),
     ]);
@@ -105,7 +105,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       if (a.job_id) appliedIds.add(a.job_id);
       if (a.jobs?.company && a.jobs?.title) appliedPosting.set(postingKey(a.jobs.company, a.jobs.title), a.sent_at ?? '');
     }
-    const put = (j: any, applied: boolean, status?: string | null, stage?: string | null, sentAt?: string | null, appId?: string | null, note?: string | null) => {
+    const put = (j: any, applied: boolean, status?: string | null, stage?: string | null, sentAt?: string | null, appId?: string | null, note?: string | null, followupAt?: string | null) => {
       if (!j?.id) return;
       // 27.11.2026: משרה בלי שם חברה (דיאלוג, SQLink) קיבלה מפתח ריק ונעלמה מהמסך. עכשיו כל אחת היא שורה נפרדת בחברות בלי איש קשר.
       const k = keyOf(j.company) || (applied ? '' : '__nc:' + j.id); if (!k) return;
@@ -123,6 +123,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
           id: j.id, dk, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
           priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
           appliedDays: applied && sentAt ? Math.max(0, Math.round((Date.now() - new Date(sentAt).getTime()) / 864e5)) : null,
+          appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
           silent: applied && status === 'silent', appId: appId ?? null, closed, closeReason,
           ageDays: j.first_seen ? Math.max(0, Math.round((Date.now() - new Date(j.first_seen).getTime()) / 864e5)) : null,
         });
@@ -130,7 +131,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       jobsByCo.set(k, m);
     };
     for (const m of matches) put(m.jobs, false);
-    for (const a of apps) put(a.jobs, true, a.status, a.stage, a.sent_at, a.id, a.note);
+    for (const a of apps) put(a.jobs, true, a.status, a.stage, a.sent_at, a.id, a.note, a.followup_at);
 
     type Extra = 'note' | 'connectedOn' | 'acceptedAt' | 'contactedAt' | 'repliedAt';
     // מי שכבר קיבל ממנו פנייה ראשונה (גל מאי) או שיש איתו שיחה: לא מציעים לו הודעה כללית נוספת.
