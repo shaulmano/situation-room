@@ -397,6 +397,14 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                 {j.applied && <FollowUp j={j} who={cs.find((c) => c.status === 'friend') ?? cs[0]} />}
               </div>
             </div>
+            {j.posterName && !cs.some((c) => c.name && c.name.toLowerCase() === j.posterName!.toLowerCase()) && (
+              <div className="hx-jc">
+                <b>{j.posterName}</b>
+                <span className="mut">מפרסמת המודעה בלינקדאין</span>
+                <span className="hx-pill">לא חברה</span>
+                {j.posterUrl && <a className="hx-b" title="פותח את הפרופיל של מי שפרסמה את המודעה, בלשונית חדשה" href={j.posterUrl} target="_blank" rel="noreferrer">פתח פרופיל</a>}
+              </div>
+            )}
             {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). {f.company !== 'ללא שם חברה' && <a className="hx-b" title="חיפוש אנשים בחברה בלינקדאין, בלשונית חדשה" href={peopleAtCompanyHref(f.company, j.title) ?? undefined} target="_blank" rel="noreferrer">חפש מגייסים</a>}</div>}
             {cs.map((c) => (
               <div key={c.id} className="hx-jc">

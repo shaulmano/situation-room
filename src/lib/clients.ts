@@ -30,6 +30,9 @@ export type ClientJob = {
   priorDismissed: boolean;
   /** נמצאה בחברה של מגייסת שביקשו ממנה חברות (sync/requested_jobs.py). */
   viaRequest: boolean;
+  /** מי שלינקדאין מציגה כמפרסמת המודעה (jobs.recruiter_name). לא איש קשר: אין לה שורה ב-contacts. */
+  posterName: string | null;
+  posterUrl: string | null;
   location: string | null;
   /** ימים מאז ההגשה, רק למשרה שהוגשה. */
   alsoDirect: boolean; viaInternal: boolean; appliedDays: number | null; appliedAt: string | null; followupAt: string | null; silent: boolean;
@@ -87,7 +90,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
         .select('id, company_id, full_name, headline, profile_url, contacted_at, skipped_at, companies(name)')
         .order('id').range(a, b)),
       pageAll((a, b) => sb.from('matches')
-        .select('jobs!inner(id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at, via_request)')
+        .select('jobs!inner(id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at, via_request, recruiter_name, recruiter_url)')
         .eq('jobs.on_target', true).is('jobs.dismissed_at', null).is('jobs.closed_at', null)
         .gte('jobs.first_seen', since).order('job_id').range(a, b), 1000, 4000),
       pageAll((a, b) => sb.from('applications')
@@ -126,7 +129,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       const closeReason = !closed ? null : status === 'offer' ? 'הצעה' : note === CLOSED_NOTE ? 'המשרה נסגרה' : 'נדחה';
       if (!prev || st > prev.stage) {
         m.set(dk, {
-          id: j.id, dk, viaRequest: !!j.via_request, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
+          id: j.id, dk, viaRequest: !!j.via_request, posterName: j.recruiter_name ?? null, posterUrl: j.recruiter_url ?? null, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
           priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, priorDismissed: !applied && !appliedIds.has(j.id) && dismissedPosting.has(postingKey(j.company, j.title)), title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
           appliedDays: applied && sentAt ? Math.max(0, Math.round((Date.now() - new Date(sentAt).getTime()) / 864e5)) : null,
           alsoDirect: applied && alsoDirect, viaInternal: applied && internal, appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
