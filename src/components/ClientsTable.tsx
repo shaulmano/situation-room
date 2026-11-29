@@ -465,7 +465,11 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   const pfit = (f: FeedItem, p: 'all' | 'open' | 'process') => p === 'all' || (p === 'open' ? !f.job.applied : f.job.applied);
   const isNew = (f: FeedItem) => !!f.job.seenAt && Date.now() - Date.parse(f.job.seenAt) < 3 * 864e5;
   const newCount = feed.filter((f) => isNew(f) && !f.job.applied).length;
-  const jfeed = useMemo(() => pageFeed.filter((f) => (!newOnly || isNew(f)) && pfit(f, proc) && jfit(f, jobGroup, jstatus)), [pageFeed, jobGroup, jstatus, clientById, newOnly, proc]);
+  const jfeed = useMemo(() => (() => {
+    const all = pageFeed.filter((f) => (!newOnly || isNew(f)) && pfit(f, proc) && jfit(f, jobGroup, jstatus));
+    // 29.11.2026, שאול: קודם מה שלא הוגש, מהחדש לישן. מתחת, מה שהוגש, מהחדש לישן לפי מועד ההגשה.
+    return [...all.filter((f) => !f.job.applied), ...all.filter((f) => f.job.applied).sort((a, b) => (a.job.appliedDays ?? 999) - (b.job.appliedDays ?? 999))];
+  })(), [pageFeed, jobGroup, jstatus, clientById, newOnly, proc]);
   const base = (newOnly ? pageFeed.filter(isNew) : pageFeed);
   const jgCount = (g: 'all' | Group | 'none') => base.filter((f) => pfit(f, proc) && jfit(f, g, jstatus)).length;
   const jsCount = (st: 'all' | keyof typeof SL | 'noclient') => base.filter((f) => pfit(f, proc) && jfit(f, jobGroup, st)).length;
