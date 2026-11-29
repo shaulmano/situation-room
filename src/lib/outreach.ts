@@ -483,6 +483,37 @@ export function connectNoteApplied(title?: string | null, company?: string | nul
   return `Hi, I applied to the ${t} position via ${via}. Connecting so I can send my CV personally. Thanks, Shaul`.slice(0, 200);
 }
 
+/**
+ * הודעה פרימיום (InMail) למי שפרסמה את המודעה ואינה חברה (29.11.2026, שאול).
+ * שני נוסחים: applied = הגשתי דרך האתר, interest = מתעניין במשרה. לא כתוב
+ * שהקובץ מצורף, כי לא ידוע שאפשר לצרף קובץ ל-InMail: "אשמח לשלוח".
+ */
+export function inmailMessage(opts: {
+  posterName: string; jobTitle: string; jobUrl?: string | null; foundFor?: string | null;
+  style: 'applied' | 'interest';
+}): string {
+  const title = englishTitle({ jobTitle: opts.jobTitle, foundFor: opts.foundFor });
+  const link = cleanJobUrl(opts.jobUrl);
+  const first = firstName(opts.posterName);
+  if (opts.style === 'applied') {
+    return [
+      `Hi ${first},`,
+      `I applied to the ${title} position via ${appliedVia(opts.jobUrl)}${link ? ` ${link}` : ''}`,
+      `I'm happy to send you my CV personally.`,
+      `I would appreciate it if you could take a look.`,
+      'Thanks,',
+      'Shaul',
+    ].join('\n');
+  }
+  return [
+    `Hi ${first},`,
+    `I saw the ${title} position you posted${link ? ` ${link}` : ''}`,
+    `I'm interested in it and would be glad to send you my CV personally.`,
+    'Thanks,',
+    'Shaul',
+  ].join('\n');
+}
+
 export function connectNote(_title?: string | null, company?: string | null): string {
   const co = (company ?? '').trim();
   const head = co

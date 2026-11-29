@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useTra
 import { useRouter } from 'next/navigation';
 import { STAGES, SILENT_LIMIT, CLOSED_NOTE, type Client, type ClientJob, type FeedItem } from '@/lib/clients';
 import { jobAge } from '@/lib/age';
-import { referralMessage, connectNote, cvFileFor, inviteMessage, isRecruiter, connectNoteApplied } from '@/lib/outreach';
+import { referralMessage, connectNote, cvFileFor, inviteMessage, isRecruiter, connectNoteApplied, inmailMessage } from '@/lib/outreach';
 import { isAgency } from '@/lib/pickContact';
 
 /** רענון אחרי שמירה: אחד לכל המסך, עם חיווי גלובלי כל עוד השרת טוען מחדש. */
@@ -221,6 +221,34 @@ function Editor({ c }: { c: Client }) {
 }
 
 /** הפעולה של "הצעד הבא": ההודעה מוכנה, ורק אחרי "שלחתי" השלב מתקדם. */
+/** הודעת פרימיום למפרסמת המודעה, שני נוסחים לבחירה. טיוטה בלבד, שום דבר לא נשלח ולא נשמר. */
+function PosterInMail({ j }: { j: import('@/lib/clients').ClientJob }) {
+  const [open, setOpen] = useState(false);
+  const [st, setSt] = useState<'applied' | 'interest'>(j.applied ? 'applied' : 'interest');
+  const mk = (s: 'applied' | 'interest') => inmailMessage({ posterName: j.posterName ?? '', jobTitle: j.title, jobUrl: j.url, style: s });
+  const [text, setText] = useState(mk(st));
+  const [copied, setCopied] = useState(false);
+  async function copy() { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {} }
+  return (
+    <>
+      <button className="hx-b" title="פותח טיוטת הודעת פרימיום למפרסמת, בשני נוסחים לבחירה" onClick={() => setOpen(!open)}>{open ? 'סגור הודעה' : 'הכן הודעת פרימיום'}</button>
+      {open && (
+        <div className="hx-act" style={{ flex: '1 1 100%' }}>
+          <div className="hx-acts">
+            <button className={'hx-b' + (st === 'applied' ? ' main' : '')} title="הגשתי דרך האתר" onClick={() => { setSt('applied'); setText(mk('applied')); }}>נוסח: הגשתי דרך האתר</button>
+            <button className={'hx-b' + (st === 'interest' ? ' main' : '')} title="מתעניין במשרה, עוד לא הגשתי" onClick={() => { setSt('interest'); setText(mk('interest')); }}>נוסח: מתעניין</button>
+          </div>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} dir="ltr" />
+          <small className="mut">טיוטה בלבד. הקובץ של קורות החיים לא מוזכר כמצורף, כי לא ידוע אם פרימיום מאפשר לצרף. ערוך לפני העתקה.</small>
+          <div className="hx-acts">
+            <button className="hx-b" title="מעתיק את הנוסח ללוח" onClick={copy}>{copied ? 'הועתק' : 'העתק'}</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; forJob?: ClientJob }) {
   const refresh = useContext(Refresh);
   const job = forJob ?? c.jobs.find((j) => !j.applied) ?? c.jobs[0];
@@ -403,6 +431,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                 <span className="mut">מפרסמת המודעה בלינקדאין</span>
                 <span className="hx-pill">לא חברה</span>
                 {j.posterUrl && <a className="hx-b" title="פותח את הפרופיל של מי שפרסמה את המודעה, בלשונית חדשה" href={j.posterUrl} target="_blank" rel="noreferrer">פתח פרופיל</a>}
+                <PosterInMail j={j} />
               </div>
             )}
             {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). {f.company !== 'ללא שם חברה' && <a className="hx-b" title="חיפוש אנשים בחברה בלינקדאין, בלשונית חדשה" href={peopleAtCompanyHref(f.company, j.title) ?? undefined} target="_blank" rel="noreferrer">חפש מגייסים</a>}</div>}
