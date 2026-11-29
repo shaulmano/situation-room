@@ -362,6 +362,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                 {entered && <em className={'hx-tag' + (entered.fresh ? '' : ' gray')} title="מתי הסריקה הכניסה את המשרה לחדר המצב. זה לא תאריך הפרסום.">{entered.text}</em>}
                 {j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה{j.priorApplied ? ` ב-${new Date(j.priorApplied).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ''}</em>}
                 {j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}
+                {j.viaRequest && <em className="hx-tag" title="משרה פתוחה בחברה של מגייסת שביקשת ממנה חברות. נמצאה אוטומטית בלוח הקריירה של החברה או בלינקדאין.">נמצאה על ידי בקשת חברות</em>}
               </div>
               <div className="hx-acts">
                 {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
@@ -599,7 +600,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
                   )}
                   {c.jobs.map((j) => (
                     <div key={j.id} className={"hx-job" + (j.priorApplied !== null ? " hx-prior" : "")}>
-                      <div className="hx-jt"><b>{j.title}</b>{j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה</em>}{j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}<span>{j.company}{j.applied && j.appliedDays !== null ? ` · הוגשה לפני ${j.appliedDays} ימים${j.silent ? ' · בלי מענה' : ''}` : (jobAge(j.posted, j.seenAt)?.label ? ` · ${jobAge(j.posted, j.seenAt)!.label}` : '')}</span></div>
+                      <div className="hx-jt"><b>{j.title}</b>{j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה</em>}{j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}{j.viaRequest && <em className="hx-tag" title="משרה פתוחה בחברה של מגייסת שביקשת ממנה חברות. נמצאה אוטומטית בלוח הקריירה של החברה או בלינקדאין.">נמצאה על ידי בקשת חברות</em>}<span>{j.company}{j.applied && j.appliedDays !== null ? ` · הוגשה לפני ${j.appliedDays} ימים${j.silent ? ' · בלי מענה' : ''}` : (jobAge(j.posted, j.seenAt)?.label ? ` · ${jobAge(j.posted, j.seenAt)!.label}` : '')}</span></div>
                       <div className="hx-stage"><Bar stage={j.stage} /><small>{STAGES[j.stage - 1]}</small></div>
                       <div className="hx-acts">
                         {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}

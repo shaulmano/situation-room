@@ -73,7 +73,7 @@ export default async function Jobs({
       .from('matches')
       .select(
         'score, cv_id, reasons, red_flags, ' +
-        'jobs!inner(id, title, company, source, location, url, first_seen, posted, on_target, dismissed_at, manual, found_for, manual_dup, recruiter_name, recruiter_url)'
+        'jobs!inner(id, title, company, source, location, url, first_seen, posted, on_target, dismissed_at, manual, via_request, found_for, manual_dup, recruiter_name, recruiter_url)'
       )
       .order(embedOrder ? 'jobs(first_seen)' : 'job_id', { ascending: false })
       .order('job_id')
@@ -353,6 +353,9 @@ export default async function Jobs({
                           מהחיפוש הממוקד הראתה את שם התפקיד ולא את התג. */}
                       {m.copies.some((c: any) => c.jobs.manual) && (
                         <span className="chip warn">ידני</span>
+                      )}
+                      {m.copies.some((c: any) => c.jobs.via_request) && (
+                        <span className="chip">נמצאה על ידי בקשת חברות</span>
                       )}
                       {m.copies.some((c: any) => goldKeys.has(companyKey(c.jobs.company))) && (
                         <span className="chip gold-chip">חברות זהב</span>

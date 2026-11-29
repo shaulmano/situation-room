@@ -28,6 +28,8 @@ export type ClientJob = {
   priorApplied: string | null;
   /** ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, מלוח אחר. מסומן ולא מוסתר. */
   priorDismissed: boolean;
+  /** נמצאה בחברה של מגייסת שביקשו ממנה חברות (sync/requested_jobs.py). */
+  viaRequest: boolean;
   location: string | null;
   /** ימים מאז ההגשה, רק למשרה שהוגשה. */
   appliedDays: number | null; appliedAt: string | null; followupAt: string | null; silent: boolean;
@@ -85,11 +87,11 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
         .select('id, company_id, full_name, headline, profile_url, contacted_at, skipped_at, companies(name)')
         .order('id').range(a, b)),
       pageAll((a, b) => sb.from('matches')
-        .select('jobs!inner(id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at)')
+        .select('jobs!inner(id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at, via_request)')
         .eq('jobs.on_target', true).is('jobs.dismissed_at', null).is('jobs.closed_at', null)
         .gte('jobs.first_seen', since).order('job_id').range(a, b), 1000, 4000),
       pageAll((a, b) => sb.from('applications')
-        .select('id, job_id, status, stage, sent_at, note, followup_at, jobs(id, title, company, url, first_seen, posted)').order('id').range(a, b)),
+        .select('id, job_id, status, stage, sent_at, note, followup_at, jobs(id, title, company, url, first_seen, posted, via_request)').order('id').range(a, b)),
       pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b)),
       pageAll((a, b) => sb.from('jobs').select('id, title, company').not('dismissed_at', 'is', null).gte('first_seen', since).order('id').range(a, b)).catch(() => []),
       pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => []),
@@ -124,7 +126,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       const closeReason = !closed ? null : status === 'offer' ? 'הצעה' : note === CLOSED_NOTE ? 'המשרה נסגרה' : 'נדחה';
       if (!prev || st > prev.stage) {
         m.set(dk, {
-          id: j.id, dk, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
+          id: j.id, dk, viaRequest: !!j.via_request, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
           priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, priorDismissed: !applied && !appliedIds.has(j.id) && dismissedPosting.has(postingKey(j.company, j.title)), title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
           appliedDays: applied && sentAt ? Math.max(0, Math.round((Date.now() - new Date(sentAt).getTime()) / 864e5)) : null,
           appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
