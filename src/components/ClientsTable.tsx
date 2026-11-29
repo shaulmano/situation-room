@@ -36,7 +36,8 @@ function StepButtons({ j, friends }: { j: import('@/lib/clients').ClientJob; fri
   const [busy, setBusy] = useState(false);
   const refresh = useContext(Refresh);
   const local = useContext(Local);
-  const [pick, setPick] = useState(false);
+  const [selDirect, setSelDirect] = useState(false);
+  const [selVia, setSelVia] = useState(false);
   const [who, setWho] = useState('');
   const [closing, setClosing] = useState(false);
   async function post(url: string, body: object): Promise<boolean> {
@@ -46,26 +47,30 @@ function StepButtons({ j, friends }: { j: import('@/lib/clients').ClientJob; fri
     if (!r || !r.ok) { alert('לא נשמר. נסה שוב.'); return false; }
     return true;
   }
-  /** הוגשה דרך מכר: ההגשה נרשמת כפנימית, ומי שנבחר מסומן שפנית אליו על המשרה הזאת. */
-  async function viaFriend(f: Client | null) {
+  /** אישור הגשה. אפשר לסמן ישירות, דרך מכר או HR, או את שניהם: ההגשה נרשמת פעם אחת, ומי שנבחר מסומן שפנית אליו על המשרה. */
+  async function submitApplied(f: Client | null) {
     local(j.id, true, 'applied', j.title);
-    if (!(await post('/api/jobs/applied', { id: j.id, internal: true }))) { local(j.id, false); return; }
-    if (f && f.kind === 'contact') {
-      setBusy(true);
-      const r = await fetch('/api/contacts', { method: 'PATCH', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id: f.id.slice(2), contacted: true, jobId: j.id }) }).catch(() => null);
-      setBusy(false);
-      if (!r || !r.ok) { alert('ההגשה נרשמה, אבל הסימון על איש הקשר לא נשמר.'); }
-    }
-    setPick(false); refresh();
+    if (selVia) {
+      if (!(await post('/api/jobs/applied', { id: j.id, internal: true }))) { local(j.id, false); return; }
+      if (f && f.kind === 'contact') {
+        setBusy(true);
+        const r = await fetch('/api/contacts', { method: 'PATCH', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: f.id.slice(2), contacted: true, jobId: j.id }) }).catch(() => null);
+        setBusy(false);
+        if (!r || !r.ok) { alert('ההגשה נרשמה, אבל הסימון על איש הקשר לא נשמר.'); }
+      }
+      // ישירות וגם דרך מכר: ההגשה כבר רשומה, והקריאה השנייה לא יוצרת שורה נוספת.
+      if (selDirect) await post('/api/jobs/applied', { id: j.id });
+    } else if (!(await post('/api/jobs/applied', { id: j.id }))) { local(j.id, false); return; }
+    setSelVia(false); setSelDirect(false); refresh();
   }
   const step = async (body: object) => { if (await post('/api/applications/step', body)) { setClosing(false); refresh(); } };
   if (!j.applied) return (<>
-    <button className="hx-b" disabled={busy} title="סמן שהגשת מועמדות למשרה הזאת ישירות באתר" onClick={async () => { local(j.id, true, 'applied', j.title); if (await post('/api/jobs/applied', { id: j.id })) refresh(); else local(j.id, false); }}>הוגשה ישירות</button>
-    <button className={'hx-b' + (pick ? ' on' : '')} disabled={busy} title="סמן שהגשת דרך מכר או איש HR בחברה, ובחר מי" onClick={() => setPick(!pick)}>הוגשה דרך מכר או HR</button>
+    <button className={'hx-b' + (selDirect ? ' on' : '')} disabled={busy} title="סמן שהגשת מועמדות למשרה הזאת ישירות באתר. אפשר לסמן גם את האפשרות השנייה, ואז ללחוץ אישור" onClick={() => setSelDirect(!selDirect)}>הוגשה ישירות{selDirect ? ' ✓' : ''}</button>
+    <button className={'hx-b' + (selVia ? ' on' : '')} disabled={busy} title="סמן שהגשת דרך מכר או איש HR בחברה, ובחר מי. אפשר לסמן גם את האפשרות הראשונה, ואז ללחוץ אישור" onClick={() => setSelVia(!selVia)}>הוגשה דרך מכר או HR{selVia ? ' ✓' : ''}</button>
     <button className="hx-b" disabled={busy} title="לא רלוונטית או שאתה לא רוצה להגיש. המשרה יורדת מכל הרשימות, ואפשר לבטל מיד בכפתור שמופיע למטה"
       onClick={async () => { local(j.id, true, 'dismissed', j.title); if (await post('/api/jobs/dismiss', { id: j.id })) refresh(); else local(j.id, false); }}>לא מגיש</button>
-    {pick && (
+    {selVia && (
       <div className="hx-pick row1">
         <small>דרך מי הוגשה? הבחירה מסמנת שפנית אליו על המשרה הזאת.</small>
         <select className="hx-sel" value={who} onChange={(e) => setWho(e.target.value)} title="בחר את איש הקשר שדרכו הוגשה המשרה">
@@ -73,9 +78,14 @@ function StepButtons({ j, friends }: { j: import('@/lib/clients').ClientJob; fri
           {friends.map((f) => <option key={f.id} value={f.id}>{f.name}{f.title ? ' · ' + f.title : ''}</option>)}
           <option value="__none">בלי לציין מי</option>
         </select>
-        <button className="hx-b main" disabled={busy || !who} title="רושם הגשה פנימית ומסמן שפנית אליו על המשרה הזאת"
-          onClick={() => viaFriend(who === '__none' ? null : friends.find((f) => f.id === who) ?? null)}>אישור</button>
         {friends.length === 0 && <small className="mut">אין אצלך איש קשר בחברה הזאת. אפשר לסמן בלי שם.</small>}
+      </div>
+    )}
+    {(selDirect || selVia) && (
+      <div className="hx-pick row1">
+        <button className="hx-b main" disabled={busy || (selVia && !who)}
+          title={selDirect && selVia ? 'רושם הגשה ישירה וגם דרך מכר או HR, ומסמן שפנית אליו על המשרה' : selVia ? 'רושם הגשה פנימית ומסמן שפנית אליו על המשרה הזאת' : 'רושם שהגשת ישירות באתר'}
+          onClick={() => submitApplied(selVia ? (who === '__none' ? null : friends.find((f) => f.id === who) ?? null) : null)}>אישור הגשה</button>
       </div>
     )}
   </>);
