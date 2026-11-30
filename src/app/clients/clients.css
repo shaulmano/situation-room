@@ -247,3 +247,8 @@
 .hx-pill.done,.hx-tag.done{background:var(--line-soft);color:var(--brand);font-weight:700}
 .hx-via{color:var(--brand);font-weight:700}
 .hx-jt .hx-tag.done{color:var(--brand)}
+/* 30.11.2026, שאול: "כל כפתור במקום אחר". כפתור הפעולה בשורת איש קשר תמיד בקצה אחד ובאותו רוחב,
+   והמקף שלפניו הוסר, כי הכפתור כבר מפריד. */
+.hx-jc>.hx-nbtn{margin-inline-start:auto;flex:0 0 150px;width:150px}
+.hx-jc>.mut:nth-last-child(2):not(:first-child){display:none}
+@media(max-width:700px){.hx-jc>.hx-nbtn{flex:1 1 100%;width:100%}}
