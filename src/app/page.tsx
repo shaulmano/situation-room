@@ -23,7 +23,7 @@ import { loadJobConnect } from '@/lib/jobConnect';
 import { internalApplied } from '@/lib/internalApplied';
 import { goldReadyCount } from '@/lib/goldCount';
 import { warmTodayCount } from '@/lib/warmCount';
-import { loadClients } from '@/lib/clients';
+import { loadClients, isAcceptedWaiting } from '@/lib/clients';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,21 +96,19 @@ export default async function Dashboard({
   const reachLeft = Math.max(0, DAILY_TARGET - (wideToday.count ?? 0));
   const goldReady = await goldReadyCount(sb);
   const warmToday = await warmTodayCount(sb);
-  // 24.11.2026, שאול: "מי אישר אותי". אותו תנאי כמו התור בלשונית "אישר חברות".
-  const acc = await sb.from('contacts').select('id', { count: 'exact', head: true })
-    .not('invite_accepted_at', 'is', null).is('contacted_at', null).is('skipped_at', null);
-  const acceptedWaiting: number | null = acc.error ? null : (acc.count ?? 0);
+  // 30.11.2026: הספירה מגיעה מאותה רשימת לקוחות שהמסך מציג (isAcceptedWaiting), ולא משאילתה נפרדת. שאילתה נפרדת ספרה מי שאישר לפני יותר מ-30 יום והמסך לא הראה אותו, והאריח אמר 1 מול מסך ריק.
+  const cl = await loadClients(sb);
+  const acceptedWaiting: number | null = cl.error ? null : cl.clients.filter(isAcceptedWaiting).length;
   const { count: connectWaiting } = await sb.from('gold_recruiters').select('id', { count: 'exact', head: true })
     .is('contacted_at', null).is('skipped_at', null);
   // 26.11.2026: גם חברות עם משרה פתוחה ובלי איש קשר, ראה src/lib/jobConnect.
   const jobConnect = await loadJobConnect(sb);
   // 28.11.2026, שאול: "כל המידע של מטלות להיום עובר לדף הבית". אותו חישוב בדיוק כמו שהיה במסך המטלות:
   // לקוחות שמחכים לך לפי סוג, כמו בטבלת הלקוחות, ובסדר דחיפות.
-  const cl = await loadClients(sb);
   const waitList = (g: string) => cl.clients.filter((c) => c.group === g && !!c.next && !c.next.startsWith('מחכה'));
   const waitIn = (g: 'recruiter' | 'dev' | 'other') => (cl.error ? null : waitList(g).length);
   const repliedIn = (g: string) => waitList(g).filter((c) => c.urgent).length;
-  const taskTotal = (waitIn('recruiter') ?? 0) + (waitIn('dev') ?? 0) + (waitIn('other') ?? 0) + (acceptedWaiting ?? 0) + (warmToday ?? 0)
+  const taskTotal = (waitIn('recruiter') ?? 0) + (waitIn('dev') ?? 0) + (waitIn('other') ?? 0) + (warmToday ?? 0)
     + Math.min(jobConnect.left, jobConnect.rows.length) + reachLeft;
   // 15.11.2026: "יש לי תחושה שהגשתי כבר למשרות האלו". אותה משרה מלוח אחר
   // היא כתובת אחרת, ולכן מזהה לבדו לא תופס אותה. ראה priorApplication.ts.
@@ -477,7 +475,7 @@ export default async function Dashboard({
       </Link>
 
       {/* 24.11.2026, שאול: "מי אישר אותי", מתחת למכרים. */}
-      <Link className="radar-tile" href="/clients" prefetch>
+      <Link className="radar-tile" href="/clients?accepted=1" prefetch>
         <span className="rt-t">
           <b>מי אישר אותי ←</b>
           <span>

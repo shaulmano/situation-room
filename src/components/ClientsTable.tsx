@@ -2,7 +2,7 @@
 import { peopleAtCompanyHref } from '@/lib/contacts';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { STAGES, SILENT_LIMIT, CLOSED_NOTE, type Client, type ClientJob, type FeedItem } from '@/lib/clients';
+import { STAGES, SILENT_LIMIT, isAcceptedWaiting, CLOSED_NOTE, type Client, type ClientJob, type FeedItem } from '@/lib/clients';
 import { jobAge } from '@/lib/age';
 import { referralMessage, connectNote, cvFileFor, inviteMessage, isRecruiter, connectNoteApplied, inmailMessage } from '@/lib/outreach';
 import { isAgency } from '@/lib/pickContact';
@@ -463,7 +463,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
   );
 }
 
-export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; group?: Group } }) {
+export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; accepted?: boolean; group?: Group } }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   // 27.11.2026, שאול: "מעבר בין טאב לטאב בסימון משאיר את אותם פרטים". הרענון מהשרת לוקח כחמש שניות,
@@ -521,12 +521,13 @@ export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[
   );
 }
 
-function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; group?: Group } }) {
+function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; accepted?: boolean; group?: Group } }) {
   const [group, setGroup] = useState<Group | 'all'>(initial?.group ?? 'all');
   const [status, setStatus] = useState<'all' | keyof typeof SL>('all');
   const [withJob, setWithJob] = useState(false);
   const [onlyReplied, setOnlyReplied] = useState(!!initial?.replied);
   const [onlyWaiting, setOnlyWaiting] = useState(!!initial?.waiting);
+  const [onlyAccepted, setOnlyAccepted] = useState(!!initial?.accepted);
   const [onlyApplied, setOnlyApplied] = useState(false);
   const [q, setQ] = useState('');
   // 27.11.2026, שאול: "פילטר ופילטר משני, הכל צריך להתעדכן". בתצוגת משרות הבוררים מסננים את המשרות לפי הלקוחות בחברה שלהן.
@@ -556,6 +557,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
       && (!wj || hasOpen(c))
       && (!rp || !!c.repliedAt)
       && (!onlyWaiting || isWaiting(c))
+      && (!onlyAccepted || isAcceptedWaiting(c))
       && (!onlyApplied || (c.stage >= 4 && c.stage < 7))
       && (!s || matchQ(`${c.name} ${c.company ?? ''} ${c.title ?? ''} ${c.jobs.map((j) => `${j.title} ${j.location ?? ''}`).join(' ')}`, q));
   };
@@ -569,7 +571,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   // אריח מציג בדיוק את המספר שעליו: לחיצה מנקה כל סינון אחר ומדליקה רק אותו. לחיצה נוספת מבטלת.
   const tile = (k: 'job' | 'wait' | 'applied') => {
     const cur = k === 'job' ? withJob : k === 'wait' ? onlyWaiting : onlyApplied;
-    setStatus('all'); setOnlyReplied(false); setQ(''); setGroup('all');
+    setStatus('all'); setOnlyReplied(false); setOnlyAccepted(false); setQ(''); setGroup('all');
     setWithJob(!cur && k === 'job'); setOnlyWaiting(!cur && k === 'wait'); setOnlyApplied(!cur && k === 'applied'); go(); setShown(40);
   };
   // 27.11.2026: בטלפון הרשימה יושבת מתחת למסך. לחיצה על אריח או סינון שלא מגלגלת אליה נראית כמו כפתור שלא עושה כלום.

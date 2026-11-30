@@ -13,6 +13,9 @@ import { postingKey } from '@/lib/dedupe';
 export const SILENT_LIMIT = 3;
 /** הערה שנכתבת על הגשה כשהמשרה עצמה נסגרה (ולא שנדחה). */
 export const CLOSED_NOTE = 'המשרה נסגרה';
+/** מי שאישר חברות וממתין למכתב עם קורות חיים. אותו תנאי בדיוק כמו הצעד הבא 'לשלוח הודעה' אחרי אישור: מקור אחד לבית ולמסך הלקוחות. */
+export const isAcceptedWaiting = (c: Client) => c.kind === 'contact' && c.status === 'friend' && !!c.acceptedAt && Date.now() - Date.parse(c.acceptedAt) < 30 * 864e5 && !c.contactedAt && !c.repliedAt && !!c.next && !c.next.startsWith('מחכה');
+
 export const STAGES = ['משרה פתוחה', 'נשלחה הודעה', 'ענתה', 'הוגשה', 'שיחה נקבעה', 'ראיון', 'נסגרה'] as const;
 
 export type ClientJob = {
