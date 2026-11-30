@@ -245,3 +245,5 @@
 
 /* 30.11.2026: סימון "הוגשה דרך". ירוק רק למה שבוצע. */
 .hx-pill.done,.hx-tag.done{background:var(--ok-wash);color:var(--ok);font-weight:700}
+/* 30.11.2026, שאול: שם מי שדרכו הוגשה המשרה באדום, כדי שיבלוט. */
+.hx-via{color:var(--crit)}

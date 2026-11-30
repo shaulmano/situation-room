@@ -440,7 +440,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
             {cs.length === 0 && <div className="hx-jc mut">אין בחברה הזאת אף לקוח (מגייס, HR או מנהל פיתוח). {f.company !== 'ללא שם חברה' && <a className="hx-b" title="חיפוש אנשים בחברה בלינקדאין, בלשונית חדשה" href={peopleAtCompanyHref(f.company, j.title) ?? undefined} target="_blank" rel="noreferrer">חפש מגייסים</a>}</div>}
             {cs.map((c) => (
               <div key={c.id} className="hx-jc">
-                <b>{c.name || '(ללא שם)'}</b>
+                <b className={j.applied && c.contactedAt && c.lastJobDk === j.dk ? 'hx-via' : undefined}>{c.name || '(ללא שם)'}</b>
                 <span className="mut">{c.title ?? ''}</span>
                 <span className={'hx-pill ' + c.status}>{SL[c.status]}</span>
                 {j.applied && c.contactedAt && c.lastJobDk === j.dk && <span className="hx-pill done" title="הוגשה דרכו, ופנית אליו על המשרה הזאת">הוגש דרכו</span>}
