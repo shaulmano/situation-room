@@ -244,9 +244,9 @@
 }
 
 /* 30.11.2026: סימון "הוגשה דרך". ירוק רק למה שבוצע. */
-.hx-pill.done,.hx-tag.done{background:var(--ok-wash);color:var(--ok);font-weight:700}
-/* 30.11.2026, שאול: "בכולם אותו צבע". כל מה שקשור ל"הוגשה דרך" (תג, כיתוב ושם) באותו ירוק של "בוצע", בלי צבע משלו. */
-.hx-via{color:var(--ok);font-weight:700}
+.hx-pill.done,.hx-tag.done{background:var(--line-soft);color:var(--brand);font-weight:700}
+/* 30.11.2026, שאול: "בכולם אותו צבע". כל מה שקשור ל"הוגשה דרך" (תג, כיתוב, שם ו"הוגש דרכו") באותו כחול. */
+.hx-via{color:var(--brand);font-weight:700}
 /* 30.11.2026, שאול: "כל כפתור במקום אחר". כפתור הפעולה בשורת איש קשר תמיד בקצה אחד ובאותו רוחב,
    והמקף שלפניו הוסר, כי הכפתור כבר מפריד. */
 .hx-jc>.hx-nbtn{margin-inline-start:auto;flex:0 0 150px;width:150px}
