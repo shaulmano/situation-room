@@ -8,7 +8,9 @@ export const dynamic = 'force-dynamic';
  * משרות ללא חברים. 28.11.2026, שאול: הפרדה של תצוגת "לפי משרה" לשני מסכים.
  * "חבר" הוא לפחות איש אחד בחברה שהוא חבר בלינקדאין. אותו חישוב בדיוק כמו במסך הלקוחות, בלי מצב משלו.
  */
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams?: { perf?: string } }) {
+  const t0 = Date.now();
+  const perf = searchParams?.perf === '1';
   const sb = serverClient();
   const { clients, feed, error } = await loadClients(sb);
   return (
@@ -16,6 +18,7 @@ export default async function Page() {
       <div className="hx-top"><h1>משרות ללא חברים</h1><span className="mut">משרות בחברות שאין בהן אף חבר בלינקדאין</span></div>
       {error && <div className="hx-err">שגיאה בשליפה: {error}</div>}
       <ClientsTable clients={clients} feed={feed} page="without" />
+      {perf && <div dir="ltr" style={{ fontSize: 12, color: '#7E8FA3', margin: '8px 0' }}>server data: {Date.now() - t0}ms</div>}
     </>
   );
 }

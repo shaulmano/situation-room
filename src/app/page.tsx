@@ -40,8 +40,9 @@ const IMPORT_STALE_DAYS = 30;
 export default async function Dashboard({
   searchParams,
 }: {
-  searchParams?: { source?: string; manual?: string };
+  searchParams?: { source?: string; manual?: string; perf?: string };
 }) {
+  const t0 = Date.now();
   const sb = serverClient();
   const source = searchParams?.source ?? '';
   // 10.11.2026: שאול ביקש תג ידני על כל משרה שהגיעה מהחיפוש הממוקד, ופילטר
@@ -291,6 +292,7 @@ export default async function Dashboard({
     : null;
   const importStale = importAge === null || importAge >= IMPORT_STALE_DAYS;
 
+  const perf = searchParams?.perf === '1';
   return (
     <>
       {/* Every tile leads to the rows it counted: a number you cannot open is
@@ -450,6 +452,7 @@ export default async function Dashboard({
       {/* 23.11.2026, שאול: "זה צריך להיות חלק מהמטה ולהחזיק את מספר הפריטים שמחכים".
           היה כפתור רחב מעל הרשימה, ועכשיו אריח כמו השאר ועם המספר. */}
       <p className="screen-note"><b>מטלות להיום</b>{taskTotal > 0 ? ` · נשארו ${taskTotal} פעולות, מסודרות לפי דחיפות` : ' · אין כרגע מטלות פתוחות'}. כל אריח מוביל למסך שמציג בדיוק את מה שהוא סופר.</p>
+      {perf && <div dir="ltr" style={{ fontSize: 12, color: '#7E8FA3', margin: '8px 0' }}>server data: {Date.now() - t0}ms</div>}
       <div className="tile-grid">
       <Link className="radar-tile" href="/clients?waiting=1&group=recruiter">
         <span className="rt-t">

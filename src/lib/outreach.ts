@@ -440,8 +440,8 @@ export function inviteMessage(opts: {
     '',
     'Thanks for connecting.',
     '',
-    'A short introduction: I have 25 years in tech, the last 15 leading '
-      + 'teams. I run project, program and release delivery in enterprise '
+    'A short introduction: I am a Program / QA leader with 15+ years in '
+      + 'high-tech. I run project, program and release delivery in enterprise '
       + 'SaaS, most recently at Qmarkets, across 3+ product lines and a live '
       + 'portfolio of 70-120 enterprise customers. Quality leadership is the '
       + 'other half of my background.',
@@ -519,7 +519,7 @@ export function connectNote(_title?: string | null, company?: string | null): st
   const head = co
     ? `Hi, I'm looking for my next role in project, program or release management, or QA leadership, and saw ${co} is hiring.`
     : "Hi, I'm looking for my next role in project, program or release management, or QA leadership.";
-  const tail = ' 25 years in tech, 15 leading teams, enterprise SaaS. Happy to send my CV.';
+  const tail = ' 15+ years in high-tech, enterprise SaaS. Happy to send my CV.';
   const full = head + tail;
   if (full.length <= 200) return full;
   return (head.replace(', or QA leadership', '') + tail).slice(0, 200);

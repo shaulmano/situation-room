@@ -8,7 +8,9 @@ export const dynamic = 'force-dynamic';
  * לקוחות: המסך שממנו עובדים. 26.11.2026, שאול: "כל מידע קיים, זה רק איך
  * להציג". ראה src/lib/clients: אין כתיבה, והסטטוסים מחושבים בכל טעינה.
  */
-export default async function Clients({ searchParams }: { searchParams?: { accepted?: string; waiting?: string; group?: string; replied?: string } }) {
+export default async function Clients({ searchParams }: { searchParams?: { perf?: string; accepted?: string; waiting?: string; group?: string; replied?: string } }) {
+  const t0 = Date.now();
+  const perf = searchParams?.perf === '1';
   const sb = serverClient();
   const { clients, feed, error } = await loadClients(sb);
   return (
@@ -21,6 +23,7 @@ export default async function Clients({ searchParams }: { searchParams?: { accep
         accepted: searchParams?.accepted === '1',
         group: ['recruiter', 'dev', 'other'].includes(searchParams?.group ?? '') ? (searchParams!.group as 'recruiter' | 'dev' | 'other') : undefined,
       }} />
+      {perf && <div dir="ltr" style={{ fontSize: 12, color: '#7E8FA3', margin: '8px 0' }}>server data: {Date.now() - t0}ms</div>}
     </>
   );
 }
