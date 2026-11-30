@@ -68,12 +68,19 @@ const REC = /recruit|talent|\bhr\b|human resources|acquisition|sourcer|גיוס|
 const DEV = /\bcto\b|vp r&d|vp eng|head of (r&d|eng|dev)|engineering manager|director of eng|מנהל פיתוח|סמנכ"ל פיתוח|מנהל ה?מחקר|r&d manager/i;
 
 async function pageAll(build: (from: number, to: number) => any, size = 1000, cap = 8000): Promise<any[]> {
+  // 30.11.2026: כל עמוד הוא נסיעת רשת למסד. ארבעה עמודים יוצאים יחד במקום אחד אחרי השני, ועוצרים כשעמוד חזר חלקי.
   const out: any[] = [];
-  for (let from = 0; from < cap; from += size) {
-    const { data, error } = await build(from, from + size - 1);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < size) break;
+  const WAVE = 4;
+  for (let from = 0; from < cap; from += size * WAVE) {
+    const starts = Array.from({ length: WAVE }, (_, i) => from + i * size).filter((f) => f < cap);
+    const results = await Promise.all(starts.map((f) => build(f, f + size - 1)));
+    let last = false;
+    for (const { data, error } of results) {
+      if (error) throw new Error(error.message);
+      out.push(...(data ?? []));
+      if (!data || data.length < size) { last = true; break; }
+    }
+    if (last) break;
   }
   return out;
 }

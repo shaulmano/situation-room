@@ -22,7 +22,9 @@ export async function middleware(req: NextRequest) {
     }
   );
 
-  const { data: { user } } = await sb.auth.getUser();
+  // 30.11.2026: getUser() היא קריאת רשת אל Supabase בכל מעבר מסך (כ-230ms). getSession() קוראת את העוגייה מקומית. ההרשאה האמיתית נשארת ב-RLS: כל שאילתה נושאת את אותו אסימון והמסד דוחה אסימון מזויף.
+  const { data: { session } } = await sb.auth.getSession();
+  const user = session?.user ?? null;
   const path = req.nextUrl.pathname;
   const open = OPEN.some((p) => path.startsWith(p));
 

@@ -94,15 +94,25 @@ export default async function Dashboard({
   const appliedIds = new Set(applied.rows.map((a: any) => a.job_id).filter(Boolean));
   // כמה פניות רחבות נשארו להיום. ראה src/lib/wideReach.
   const reachLeft = Math.max(0, DAILY_TARGET - (wideToday.count ?? 0));
-  const goldReady = await goldReadyCount(sb);
-  const warmToday = await warmTodayCount(sb);
   // 30.11.2026: הספירה מגיעה מאותה רשימת לקוחות שהמסך מציג (isAcceptedWaiting), ולא משאילתה נפרדת. שאילתה נפרדת ספרה מי שאישר לפני יותר מ-30 יום והמסך לא הראה אותו, והאריח אמר 1 מול מסך ריק.
-  const cl = await loadClients(sb);
+  // 30.11.2026, שאול: "כל העמודים צריכים להיטען תוך שתי שניות". כל קריאה אל המסד עולה זמן רשת, והן רצו אחת אחרי השנייה. כל מה שלא תלוי באחר רץ עכשיו יחד.
+  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN] = await Promise.all([
+    goldReadyCount(sb),
+    warmTodayCount(sb),
+    loadClients(sb),
+    sb.from('gold_recruiters').select('id', { count: 'exact', head: true }).is('contacted_at', null).is('skipped_at', null),
+    // 26.11.2026: גם חברות עם משרה פתוחה ובלי איש קשר, ראה src/lib/jobConnect.
+    loadJobConnect(sb),
+    sb.from('jobs').select('id, company, title').eq('seo', true).is('dismissed_at', null).limit(500),
+    sb.from('jobs')
+      .select('id, title, company, source, location, url, posted, first_seen, found_for')
+      .is('dismissed_at', null)
+      .gte('first_seen', ago(60))
+      .limit(3000),
+    internalApplied(sb),
+  ]);
+  const connectWaiting = connectRes.count;
   const acceptedWaiting: number | null = cl.error ? null : cl.clients.filter(isAcceptedWaiting).length;
-  const { count: connectWaiting } = await sb.from('gold_recruiters').select('id', { count: 'exact', head: true })
-    .is('contacted_at', null).is('skipped_at', null);
-  // 26.11.2026: גם חברות עם משרה פתוחה ובלי איש קשר, ראה src/lib/jobConnect.
-  const jobConnect = await loadJobConnect(sb);
   // 28.11.2026, שאול: "כל המידע של מטלות להיום עובר לדף הבית". אותו חישוב בדיוק כמו שהיה במסך המטלות:
   // לקוחות שמחכים לך לפי סוג, כמו בטבלת הלקוחות, ובסדר דחיפות.
   const waitList = (g: string) => cl.clients.filter((c) => c.group === g && !!c.next && !c.next.startsWith('מחכה'));
@@ -132,12 +142,6 @@ export default async function Dashboard({
   // **רק שורות רדאר פתוחות מסתירות.** שורה שהוא סגר במתחת לרדאר מפסיקה
   // להסתיר, כי הסתרה לנצח על סמך שורה סגורה היא בדיוק החור השקט שהמסכים
   // האלה כבר נפלו בו פעמיים.
-  const radarOpen = await sb
-    .from('jobs')
-    .select('id, company, title')
-    .eq('seo', true)
-    .is('dismissed_at', null)
-    .limit(500);
   const radarRows = (radarOpen.data ?? []).filter((j: any) => !appliedIds.has(j.id));
   const radarKeys = new Set(radarRows.map((j: any) => postingKey(j.company, j.title)));
   const radarCount = radarRows.length;
@@ -152,12 +156,6 @@ export default async function Dashboard({
    * שליפה אחת, שדות קטנים, ובלי `matches`: זאת בדיקה על קיום שורה ולא
    * על ניקוד, ומשרה בלי שורת התאמה היא עדיין משרה שקיימת.
    */
-  const dupPool = await sb
-    .from('jobs')
-    .select('id, title, company, source, location, url, posted, first_seen, found_for')
-    .is('dismissed_at', null)
-    .gte('first_seen', ago(60))
-    .limit(3000);
   const dupCards = (dupPool.data ?? [])
     .filter((j: any) => !appliedIds.has(j.id))
     .map((j: any) => ({ jobs: j }));
@@ -237,8 +235,12 @@ export default async function Dashboard({
   if (onlyManual) picked = picked.filter(isManual);
   if (source) picked = picked.filter((m) => sourcesOf(m).includes(source));
   const rows = picked;
-  const internalN = await internalApplied(sb);
-  const goldKeys = await goldKeySet(sb, rows.flatMap((m: any) => m.copies.map((c: any) => companyKey(c.jobs.company))));
+  // שלוש הקריאות הבאות לא תלויות זו בזו, ולכן יוצאות יחד לפני שממתינים לאף אחת.
+  const keys = [...new Set(rows.map((m) => companyKey(m.jobs.company)).filter(Boolean))];
+  const goldKeysP = goldKeySet(sb, rows.flatMap((m: any) => m.copies.map((c: any) => companyKey(c.jobs.company))));
+  const contactsP = keys.length > 0
+    ? contactsByCompanyKeys(sb, keys, 'id, full_name, title, linkedin_url, email, phone, contacted_at, company_key')
+    : Promise.resolve([] as any[]);
 
   // כמה מהמשרות שעל המסך הן בחברה שיש בה איש קשר שעוד לא פנית אליו.
   // נספר מתוך מה שכבר נטען, בלי שאילתה נוספת.
@@ -265,11 +267,9 @@ export default async function Dashboard({
   }
 
   // The people Shaul already knows at today's companies, in one lookup.
-  const keys = [...new Set(rows.map((m) => companyKey(m.jobs.company)).filter(Boolean))];
   const warm = new Map<string, WarmContact[]>();
   if (keys.length > 0) {
-    const select = 'id, full_name, title, linkedin_url, email, phone, contacted_at, company_key';
-    const contacts = await contactsByCompanyKeys(sb, keys, select);
+    const contacts = await contactsP;
 
     const wanted = new Set(keys);
     for (const c of contacts as any[]) {
@@ -280,6 +280,7 @@ export default async function Dashboard({
     }
   }
 
+  const goldKeys = await goldKeysP;
   const last = lastSent.data?.[0]?.sent_at;
   const daysQuiet = last ? Math.floor((Date.now() - new Date(last).getTime()) / 864e5) : null;
   const daysLeft = Math.max(0, Math.ceil((CHECKPOINT.getTime() - Date.now()) / 864e5));
