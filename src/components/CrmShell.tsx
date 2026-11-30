@@ -123,7 +123,10 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
           <div className="hx-grp"><div className="hx-gt">בקרוב</div><span className="soon" title="יתווסף בהמשך">דוחות</span></div>
         </nav>
       </aside>
-      <main className="hx-main">{children}</main>
+      <main className="hx-main">
+        {path !== '/' && path !== '/login' && <Link href="/" className="hx-homebtn" title="חזרה לדף הבית, עם האריחים והמספרים">← חזרה לדף הבית</Link>}
+        {children}
+      </main>
     </div>
   );
 }

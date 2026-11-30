@@ -252,3 +252,7 @@
 .hx-jc>.hx-nbtn{margin-inline-start:auto;flex:0 0 150px;width:150px}
 .hx-jc>.mut:nth-last-child(2):not(:first-child){display:none}
 @media(max-width:700px){.hx-jc>.hx-nbtn{flex:1 1 100%;width:100%}}
+
+/* 30.11.2026, שאול: "בכל מסך כפתור בצד ימין בראש המסך: חזרה לדף הבית". בעברית ההתחלה היא הימין. */
+.hx-main>.hx-homebtn{align-self:flex-start;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid #AEC2D6;border-radius:6px;background:#fff;color:var(--brand);font-size:.9rem;font-weight:600;white-space:nowrap;width:auto}
+.hx-main>.hx-homebtn:hover{border-color:var(--brand)}
