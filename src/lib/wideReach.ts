@@ -141,6 +141,13 @@ export function agencyBlocked(company?: string | null, title?: string | null): b
  * הכלל מ-15.11 ("כבר כתבתי להם, זה סתם") הוציא את כולם מהתור. הוא אישר
  * נוסח שני, קצר, שאומר שזה עדכון ולא היכרות.
  */
+/**
+ * 30.11.2026, שאול: "אני לא רוצה שתביא כל יום בפניה רחבה הודעות שניות, אני
+ * רוצה מגייסות חדשות לגמרי." לכיבוי הפנייה השנייה: false. הפונקציה
+ * `isFollowUp` נשארת, כי היא מחליטה על הנוסח של מי שכבר עבר דרך התור.
+ */
+export const ALLOW_FOLLOW_UPS = false;
+
 export function isFollowUp(c: { title?: string | null; li_seen_at?: string | null; first_pitch_at?: string | null }): boolean {
   return bucketOf(c.title) === 'recruiter' && !!(c.li_seen_at || c.first_pitch_at);
 }
@@ -156,7 +163,7 @@ export function eligible(c: ReachContact, now = Date.now()): boolean {
   // שליחה כי גם אז לא ענו לי."
   // 23.11.2026: מגייס בחברה אמיתית שכבר כתבת לו ולא ענה מקבל פנייה שנייה,
   // ראה `isFollowUp`. לכל השאר שיחה קיימת עדיין פוסלת.
-  const recruiterFollowUp = bucket === 'recruiter';
+  const recruiterFollowUp = ALLOW_FOLLOW_UPS && bucket === 'recruiter';
   if (c.li_seen_at && !recruiterFollowUp) return false;
   // **וגל מאי 2026 הוא פנייה לכל דבר.** 920 בקשות חברות יצאו אז עם
   // הערה שאומרת "actively looking for my next role as a Senior Program
