@@ -535,7 +535,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
   const toggle = (id: string, tab: 'jobs' | 'edit') => setView(view?.id === id && view.tab === tab ? null : { id, tab });
   const [act, setAct] = useState<string | null>(null);
   const [shown, setShown] = useState(40);
-  const [newOnly, setNewOnly] = useState(false);
+  const [newOnly, setNewOnly] = useState(page === 'with' || page === 'without');
   const [jstatus, setJstatus] = useState<'all' | keyof typeof SL | 'noclient'>('all');
   const [modeState, setModeRaw] = useState<'clients' | 'jobs'>('clients');
   // בשני הטאבים החדשים (עם חברים, ללא חברים) המסך הוא תמיד רשימת משרות. במסך הלקוחות הוא תמיד רשימת לקוחות.

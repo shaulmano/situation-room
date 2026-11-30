@@ -451,6 +451,7 @@ export default async function Dashboard({
       {/* 23.11.2026, שאול: "זה צריך להיות חלק מהמטה ולהחזיק את מספר הפריטים שמחכים".
           היה כפתור רחב מעל הרשימה, ועכשיו אריח כמו השאר ועם המספר. */}
       <p className="screen-note"><b>מטלות להיום</b>{taskTotal > 0 ? ` · נשארו ${taskTotal} פעולות, מסודרות לפי דחיפות` : ' · אין כרגע מטלות פתוחות'}. כל אריח מוביל למסך שמציג בדיוק את מה שהוא סופר.</p>
+      <div className="tile-grid">
       <Link className="radar-tile" href="/clients?waiting=1&group=recruiter" prefetch>
         <span className="rt-t">
           <b>לקוחות: מגייסות ו-HR שמחכים לך ←</b>
@@ -539,6 +540,7 @@ export default async function Dashboard({
         </span>
         <span className="rt-n">{radarCount}</span>
       </Link>
+      </div>
 
       <p className="screen-note">
         {rows.length > 0
