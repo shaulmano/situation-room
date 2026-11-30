@@ -243,12 +243,6 @@
   .hx-job .hx-acts>:is(button,a,.hx-b){font-size:clamp(.46rem,1.95vw,.7rem)!important;min-height:32px!important;padding:.2em .1em!important;line-height:1.1}
 }
 
-/* 30.11.2026: סימון "הוגשה דרך". ירוק רק למה שבוצע. */
-.hx-pill.done,.hx-tag.done{background:var(--ok-wash);color:var(--ok);font-weight:700}
-/* 30.11.2026, שאול: "בכולם אותו צבע". רק שם מי שדרכו הוגשה המשרה בכחול (בשורה ובתג). התגים נשארים בירוק של "בוצע". */
+/* 30.11.2026, שאול: כל מה ששייך ל"הוגשה דרך" (התג, "הוגש דרכו" והשם) באותו כחול בדיוק. */
+.hx-pill.done,.hx-tag.done{background:var(--line-soft);color:var(--brand);font-weight:700}
 .hx-via{color:var(--brand);font-weight:700}
-/* 30.11.2026, שאול: "כל כפתור במקום אחר". כפתור הפעולה בשורת איש קשר תמיד בקצה אחד ובאותו רוחב,
-   והמקף שלפניו הוסר, כי הכפתור כבר מפריד. */
-.hx-jc>.hx-nbtn{margin-inline-start:auto;flex:0 0 150px;width:150px}
-.hx-jc>.mut:nth-last-child(2):not(:first-child){display:none}
-@media(max-width:700px){.hx-jc>.hx-nbtn{flex:1 1 100%;width:100%}}
