@@ -116,7 +116,7 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
             <div key={g.title} className="hx-grp">
               <div className="hx-gt">{g.title}</div>
               {g.items.map((i) => (
-                <Link key={i.href} href={i.href} title={i.tip} className={(on(i.href) ? 'on' : '') + (i.href === '/clients' && counts[i.href] > 0 ? (counts.urgent > 0 ? ' wait red' : ' wait') : '')}>{i.label}{counts[i.href] > 0 && <b className={'hx-cnt' + (i.href === '/clients' && counts.urgent > 0 ? ' red' : i.href === '/clients' ? '' : ' plain')} title={i.href !== '/clients' ? 'משרות שעוד לא הוגשו אליהן' : counts.urgent > 0 ? `${counts['/clients']} דחופים: מי שענה לך ומי שאישר חברות וממתין למכתב` : 'מי שאישר חברות וממתין למכתב'}>{counts[i.href]}</b>}</Link>
+                <Link key={i.href} href={i.href} prefetch={false} title={i.tip} className={(on(i.href) ? 'on' : '') + (i.href === '/clients' && counts[i.href] > 0 ? (counts.urgent > 0 ? ' wait red' : ' wait') : '')}>{i.label}{counts[i.href] > 0 && <b className={'hx-cnt' + (i.href === '/clients' && counts.urgent > 0 ? ' red' : i.href === '/clients' ? '' : ' plain')} title={i.href !== '/clients' ? 'משרות שעוד לא הוגשו אליהן' : counts.urgent > 0 ? `${counts['/clients']} דחופים: מי שענה לך ומי שאישר חברות וממתין למכתב` : 'מי שאישר חברות וממתין למכתב'}>{counts[i.href]}</b>}</Link>
               ))}
             </div>
           ))}

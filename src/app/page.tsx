@@ -451,7 +451,7 @@ export default async function Dashboard({
           היה כפתור רחב מעל הרשימה, ועכשיו אריח כמו השאר ועם המספר. */}
       <p className="screen-note"><b>מטלות להיום</b>{taskTotal > 0 ? ` · נשארו ${taskTotal} פעולות, מסודרות לפי דחיפות` : ' · אין כרגע מטלות פתוחות'}. כל אריח מוביל למסך שמציג בדיוק את מה שהוא סופר.</p>
       <div className="tile-grid">
-      <Link className="radar-tile" href="/clients?waiting=1&group=recruiter" prefetch>
+      <Link className="radar-tile" href="/clients?waiting=1&group=recruiter">
         <span className="rt-t">
           <b>לקוחות: מגייסות ו-HR שמחכים לך ←</b>
           <span>{waitIn('recruiter') === 0 ? 'אין כרגע מי שמחכה לך' : 'הצעד הבא ברשימת הלקוחות'}{repliedIn('recruiter') ? ` · מהם ${repliedIn('recruiter')} ענו לך` : ''}</span>
@@ -459,7 +459,7 @@ export default async function Dashboard({
         <span className="rt-n">{waitIn('recruiter') ?? '←'}</span>
       </Link>
 
-      <Link className="radar-tile" href="/clients?waiting=1&group=dev" prefetch>
+      <Link className="radar-tile" href="/clients?waiting=1&group=dev">
         <span className="rt-t">
           <b>לקוחות: מנהלי פיתוח שמחכים לך ←</b>
           <span>{waitIn('dev') === 0 ? 'אין כרגע מי שמחכה לך' : 'הצעד הבא ברשימת הלקוחות'}{repliedIn('dev') ? ` · מהם ${repliedIn('dev')} ענו לך` : ''}</span>
@@ -467,7 +467,7 @@ export default async function Dashboard({
         <span className="rt-n">{waitIn('dev') ?? '←'}</span>
       </Link>
 
-      <Link className="radar-tile" href="/clients?waiting=1&group=other" prefetch>
+      <Link className="radar-tile" href="/clients?waiting=1&group=other">
         <span className="rt-t">
           <b>לקוחות: אחרים שמחכים לך ←</b>
           <span>{waitIn('other') === 0 ? 'אין כרגע מי שמחכה לך' : 'הצעד הבא ברשימת הלקוחות'}{repliedIn('other') ? ` · מהם ${repliedIn('other')} ענו לך` : ''}</span>
@@ -476,7 +476,7 @@ export default async function Dashboard({
       </Link>
 
       {/* 24.11.2026, שאול: "מי אישר אותי", מתחת למכרים. */}
-      <Link className="radar-tile" href="/clients?accepted=1" prefetch>
+      <Link className="radar-tile" href="/clients?accepted=1">
         <span className="rt-t">
           <b>מי אישר אותי ←</b>
           <span>
@@ -488,7 +488,7 @@ export default async function Dashboard({
         <span className="rt-n">{acceptedWaiting ?? '←'}</span>
       </Link>
 
-      <Link className="radar-tile" href="/warm?tab=today" prefetch>
+      <Link className="radar-tile" href="/warm?tab=today">
         <span className="rt-t">
           <b>מכרים: מה לעשות היום ←</b>
           <span>
