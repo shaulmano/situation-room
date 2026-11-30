@@ -55,6 +55,8 @@ export type Client = {
   skipped?: boolean;
   note: string | null; connectedOn: string | null; acceptedAt: string | null;
   contactedAt: string | null; repliedAt: string | null;
+  /** המשרה (מפתח dk) שעליה סומן שפנית אליו. מציג ב"הוגשה דרך". */
+  lastJobDk?: string | null;
   /** הפעילות האחרונה סביב הלקוח: משרה פתוחה חדשה, תגובה, אישור חברות או פנייה. */
   activityAt: string;
 };
@@ -219,6 +221,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
         replyUrl: replied && !c.reply_done_at ? (c.reply_url ?? null) : null,
         note: c.note ?? null, connectedOn: c.connected_on ?? null, acceptedAt: c.invite_accepted_at ?? null,
         contactedAt: c.contacted_at ?? null, repliedAt: c.replied_at ?? null,
+        lastJobDk: c.last_job_id ? (dkById.get(c.last_job_id) ?? c.last_job_id) : null,
       }, c.last_job_id ?? null, !!c.contacted_at, replied, replied && !c.reply_done_at));
       // "לא לפנות" נכתב ל-skipped_at. בלי זה הלחיצה לא שינתה כלום על המסך אחרי רענון (26.11.2026).
       // תגובה שממתינה לתשובה נשארת: היא קודמת לסימון.

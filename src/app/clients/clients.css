@@ -242,3 +242,6 @@
   .hx-job .hx-acts{gap:4px!important}
   .hx-job .hx-acts>:is(button,a,.hx-b){font-size:clamp(.46rem,1.95vw,.7rem)!important;min-height:32px!important;padding:.2em .1em!important;line-height:1.1}
 }
+
+/* 30.11.2026: סימון "הוגשה דרך". ירוק רק למה שבוצע. */
+.hx-pill.done,.hx-tag.done{background:var(--ok-wash);color:var(--ok);font-weight:700}
