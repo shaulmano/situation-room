@@ -728,11 +728,12 @@ a.dup-title{text-decoration:underline;text-underline-offset:2px}
 /* 26.11.2026: ארבעת הכפתורים בשורה אחת גם בטלפון. הכללים נמצאים ב-clients.css, בבלוק "כל הכפתורים באותה שורה". */
 
 /* 30.11.2026, שאול: "אריחים עם המספרים, לחיצים". הרשימה הרחבה הפכה לרשת: מספר גדול למעלה, שם וכמה מילים מתחת. כל אריח הוא קישור למסך הרלוונטי. */
-.tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:12px 0 10px}
-.tile-grid .radar-tile{margin:0;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:8px;min-height:130px;padding:14px 16px}
-.tile-grid .radar-tile .rt-n{font-size:2.3rem;min-width:0;text-align:start}
+.tile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 10px}
+.tile-grid .radar-tile{margin:0;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:10px;min-height:190px;padding:20px 22px}
+.tile-grid .radar-tile .rt-n{font-size:3.4rem;min-width:0;text-align:start}
 .tile-grid .radar-tile .rt-pair{gap:18px}
 .tile-grid .radar-tile .rt-col{align-items:flex-start}
 .tile-grid .radar-tile:hover{border-color:#006ECA}
-.tile-grid .radar-tile b{font-size:.9rem}
-@media(max-width:480px){.tile-grid{grid-template-columns:1fr 1fr;gap:10px}.tile-grid .radar-tile{padding:12px}.tile-grid .radar-tile .rt-n{font-size:2rem}}
+.tile-grid .radar-tile b{font-size:1.05rem}
+.tile-grid .radar-tile .rt-t span{font-size:.82rem}
+@media(max-width:480px){.tile-grid{grid-template-columns:1fr 1fr;gap:10px}.tile-grid .radar-tile{padding:12px;min-height:130px}.tile-grid .radar-tile .rt-n{font-size:2rem}.tile-grid .radar-tile b{font-size:.9rem}.tile-grid .radar-tile .rt-t span{font-size:.75rem}}
