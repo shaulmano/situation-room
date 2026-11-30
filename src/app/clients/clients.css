@@ -256,3 +256,8 @@
 /* 30.11.2026, שאול: "בכל מסך כפתור בצד ימין בראש המסך: חזרה לדף הבית". בעברית ההתחלה היא הימין. */
 .hx-main>.hx-homebtn{align-self:flex-start;display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid #AEC2D6;border-radius:6px;background:#fff;color:var(--brand);font-size:.9rem;font-weight:600;white-space:nowrap;width:auto}
 .hx-main>.hx-homebtn:hover{border-color:var(--brand)}
+
+/* 30.11.2026: המספר פותח את רשימת המשרות, כותרת המשרה היא קישור למודעה בלשונית חדשה */
+.hx-jwrap{display:flex;gap:8px;align-items:baseline;min-width:0;max-width:100%}
+.hx-jwrap .hx-jt1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:inherit}
+.hx-jwrap a.hx-jt1:hover{text-decoration:underline}

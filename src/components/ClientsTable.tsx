@@ -129,6 +129,17 @@ function ReplyBox({ c }: { c: Client }) {
         {c.replyDraft && <button className="hx-b" title="מעתיק את התשובה המוצעת ללוח, אפשר להדביק בלינקדאין" onClick={copy}>{copied ? 'הועתקה' : 'העתק תשובה'}</button>}
         {c.replyUrl && <a className="hx-b" title="פותח את השיחה עצמה בלינקדאין בלשונית חדשה, שם עונים" href={c.replyUrl} target="_blank" rel="noreferrer">פתח את השיחה</a>}
         {c.profile && <a className="hx-b" title="פותח את הפרופיל בלינקדאין בלשונית חדשה" href={c.profile} target="_blank" rel="noreferrer">פתח בלינקדאין</a>}
+        {c.jobs.filter((j) => j.applied && j.appId && !j.closed).map((j) => (
+          <button key={j.id} className="hx-b" disabled={busy} title="המשרה עצמה נסגרה, בלי קשר אליך. היא יורדת מהרשימות ומסומנת כסגורה בהגשות"
+            onClick={async () => {
+              setBusy(true);
+              const r = await fetch('/api/applications/step', { method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ id: j.appId, status: 'rejected', note: CLOSED_NOTE }) }).catch(() => null);
+              setBusy(false);
+              if (!r || !r.ok) { alert('לא נשמר. נסה שוב.'); return; }
+              refresh();
+            }}>{c.jobs.filter((x) => x.applied && x.appId && !x.closed).length > 1 ? `המשרה נסגרה: ${j.title}` : 'המשרה נסגרה'}</button>
+        ))}
         <button className="hx-b main" disabled={busy} title="מסמן שטיפלת בתגובה. תגובה חדשה מאותו אדם תחזיר אותה לרשימה" onClick={done}>טיפלתי</button>
       </div>
     </div>
@@ -632,7 +643,12 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
               <div><span className={'hx-pill ' + c.status} title={c.status === 'friend' ? 'חבר בלינקדאין' : c.status === 'requested' ? 'נשלחה בקשת חברות וממתינים לאישור' : 'עוד לא חבר ולא נשלחה בקשה'}>{SL[c.status]}</span></div>
               <div className="hx-jobs">
                 {c.jobs.length
-                  ? <button className="hx-jlink" title="פתח את המשרות של הלקוח" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}><b>{c.jobs.length}</b> <span>{c.jobs[0].title}</span></button>
+                  ? <div className="hx-jwrap">
+                      <button className="hx-jlink" title="פותח את רשימת המשרות והפעולות של הלקוח" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}><b>{c.jobs.length}</b></button>
+                      {c.jobs[0].url
+                        ? <a className="hx-jt1" title="פותח את המודעה בלשונית חדשה" href={c.jobs[0].url} target="_blank" rel="noreferrer">{c.jobs[0].title}</a>
+                        : <span className="hx-jt1">{c.jobs[0].title}</span>}
+                    </div>
                   : <span className="mut">אין משרה</span>}
               </div>
               <div className="hx-stage">
