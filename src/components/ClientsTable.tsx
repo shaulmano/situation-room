@@ -448,8 +448,8 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                   : c.next && /^(לשלוח|פנה ישירות)/.test(c.next)
                   ? <button className="hx-nbtn" title="פותח נוסח מוכן על המשרה הזאת, ושלחתי או לא לפנות" onClick={() => setAct(act === c.id + j.dk ? null : c.id + j.dk)}>{c.next}</button>
                   : <span className="mut">{c.next ?? '—'}</span>}
-                {c.kind !== 'prior' && c.status !== 'requested' && (j.applied || !(c.next && /^(לשלוח|פנה ישירות)/.test(c.next))) && (
-                  <button className="hx-nbtn" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : 'פותח נוסח בקשת חברות למשרה הזאת'} onClick={() => setAct(act === c.id + j.dk ? null : c.id + j.dk)}>{c.status === 'friend' ? 'הכן הודעה' : 'הכן בקשת חברות'}</button>
+                {c.kind !== 'prior' && (j.applied || !(c.next && /^(לשלוח|פנה ישירות)/.test(c.next))) && (
+                  <button className="hx-nbtn" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : c.status === 'requested' ? 'כבר נשלחה לה בקשת חברות והיא עוד לא אושרה. פותח נוסח לפנייה נוספת, בדרך אחרת' : 'פותח נוסח בקשת חברות למשרה הזאת'} onClick={() => setAct(act === c.id + j.dk ? null : c.id + j.dk)}>{c.status === 'friend' ? 'הכן הודעה' : c.status === 'requested' ? 'פנייה נוספת' : 'הכן בקשת חברות'}</button>
                 )}
                 {act === c.id + j.dk && <ActionPanel c={c} forJob={j} onDone={() => setAct(null)} />}
               </div>
@@ -673,8 +673,8 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
                       <div className="hx-acts">
                         {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
                         <StepButtons j={j} friends={friendsOf(c)} />
-                        {!j.applied && c.kind !== 'prior' && c.status !== 'requested' && <button className="hx-b main" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : 'פותח נוסח בקשת חברות מוכן למשרה הזאת'} onClick={() => { setHost(inBlock); setAct(c.id); }}>
-                          {c.status === 'friend' ? 'הכן הודעה' : 'הכן בקשת חברות'}</button>}
+                        {!j.applied && c.kind !== 'prior' && <button className="hx-b main" title={c.status === 'friend' ? 'פותח נוסח הודעה מוכן ושם קובץ קורות החיים למשרה הזאת' : c.status === 'requested' ? 'כבר נשלחה לה בקשת חברות והיא עוד לא אושרה. פותח נוסח לפנייה נוספת, בדרך אחרת' : 'פותח נוסח בקשת חברות מוכן למשרה הזאת'} onClick={() => { setHost(inBlock); setAct(c.id); }}>
+                          {c.status === 'friend' ? 'הכן הודעה' : c.status === 'requested' ? 'פנייה נוספת' : 'הכן בקשת חברות'}</button>}
                       </div>
                     </div>
                   ))}
