@@ -2,7 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const OWNER = process.env.OWNER_EMAIL ?? 'shaul.mano@gmail.com';
-const OPEN = ['/login', '/auth/callback'];
+const OPEN = ['/login', '/auth/callback', '/api/perf'];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });
