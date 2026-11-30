@@ -246,3 +246,4 @@
 /* 30.11.2026, שאול: כל מה ששייך ל"הוגשה דרך" (התג, "הוגש דרכו" והשם) באותו כחול בדיוק. */
 .hx-pill.done,.hx-tag.done{background:var(--line-soft);color:var(--brand);font-weight:700}
 .hx-via{color:var(--brand);font-weight:700}
+.hx-jt .hx-tag.done{color:var(--brand)}

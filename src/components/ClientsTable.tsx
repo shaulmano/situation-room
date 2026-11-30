@@ -416,7 +416,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
               <div className="hx-jt"><b>{j.title}</b><span>{f.company}{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
                 {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
                 {j.applied && j.alsoDirect && <em className="hx-tag gray" title="הוגשה גם ישירות באתר וגם דרך מכר או HR">גם ישירות</em>}
-                {j.applied && cs.filter((c) => c.contactedAt && c.lastJobDk === j.dk).map((c) => <em key={c.id} className="hx-tag done" title="הגשת דרך האיש הזה, וסימנת שפנית אליו על המשרה הזאת">הוגשה דרך <span className="hx-via">{c.name}</span></em>)}
+                {j.applied && cs.filter((c) => c.contactedAt && c.lastJobDk === j.dk).map((c) => <em key={c.id} className="hx-tag done" title="הגשת דרך האיש הזה, וסימנת שפנית אליו על המשרה הזאת">הוגשה דרך {c.name}</em>)}
                 {entered && <em className={'hx-tag' + (entered.fresh ? '' : ' gray')} title="מתי הסריקה הכניסה את המשרה לחדר המצב. זה לא תאריך הפרסום.">{entered.text}</em>}
                 {j.priorApplied !== null && <em className="hx-tag" title="הגשת כבר לחברה הזאת באותה כותרת בדיוק. כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">כבר הגשת לאותה משרה{j.priorApplied ? ` ב-${new Date(j.priorApplied).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ''}</em>}
                 {j.priorDismissed && <em className="hx-tag gray" title="ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, כנראה אותה מודעה מלוח אחר. הסימון לקריאה בלבד.">ויתרת על אותה משרה</em>}
