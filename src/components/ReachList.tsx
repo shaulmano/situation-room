@@ -44,8 +44,9 @@ export default function ReachList(
   const [queuedN, setQueuedN] = useState(0);
   const autoLeft = Math.max(0, (autoLeft0 ?? 0) - queuedN);
 
-  const left = Math.max(0, target - doneToday - done.size);
   const live = rows.filter((r) => !done.has(r.id));
+  // 1.12.2026: המספר הוא כמה אפשר באמת לפנות אליהם, לא המכסה. המכסה לבדה אמרה 25 מול מאגר ריק.
+  const left = Math.max(0, Math.min(target - doneToday - done.size, live.length));
 
   async function mark(id: string, field: 'sent' | 'skipped') {
     setBusy(id);
@@ -105,7 +106,7 @@ export default function ReachList(
       <div className="reach-count">
         <span className="rc-n">{left}</span>
         <span className="rc-t">
-          {left === 0 ? 'סיימת להיום' : left === 1 ? 'נשארה החלטה אחת' : 'נשארו היום'}
+          {left === 0 ? (exhausted ? 'אין מי שזכאי לפנייה' : 'סיימת להיום') : left === 1 ? 'נשארה החלטה אחת' : 'נשארו היום'}
         </span>
       </div>
 

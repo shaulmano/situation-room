@@ -362,3 +362,22 @@ export const WIDE_CV_ID = 'project-release-manager';
 // Delivery | Enterprise SaaS", והוא כבר קיים במסד תחת המזהה הזה.
 // 24.11.2026: קובץ אחד מאוחד לכולם.
 export const WIDE_CV_FILE = 'Shaul_Mano.pdf';
+
+/** כל אנשי הקשר שעוד לא נשלחה להם פנייה רחבה ולא ויתרו עליהם. משותף למסך ולאריח בבית, כדי שיספרו אותו דבר. */
+export async function fetchPool(sb: any) {
+  const rows: any[] = [];
+  for (let from = 0; from < 6000; from += 1000) {
+    const { data, error } = await sb.from('contacts')
+      .select('id, full_name, title, company, linkedin_url, contacted_at, '
+        + 'wide_sent_at, wide_skipped_at, left_company_at, li_seen_at, first_pitch_at, replied_at, reply_url')
+      .is('wide_sent_at', null)
+      .is('wide_skipped_at', null)
+      .not('linkedin_url', 'is', null)
+      .order('id', { ascending: true })
+      .range(from, from + 999);
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return { data: rows, error: null };
+}

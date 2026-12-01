@@ -18,7 +18,7 @@ import MarkClosed from '@/components/MarkClosed';
 import PriorApplied from '@/components/PriorApplied';
 import DuplicateCheck from '@/components/DuplicateCheck';
 import { loadApplied, priorApplication } from '@/lib/priorApplication';
-import { DAILY_TARGET, israelDayStart } from '@/lib/wideReach';
+import { DAILY_TARGET, RECRUITERS_ONLY, bucketOf, eligible, fetchPool, israelDayStart, type ReachContact } from '@/lib/wideReach';
 import { loadJobConnect } from '@/lib/jobConnect';
 import { internalApplied } from '@/lib/internalApplied';
 import { goldReadyCount } from '@/lib/goldCount';
@@ -94,10 +94,9 @@ export default async function Dashboard({
 
   const appliedIds = new Set(applied.rows.map((a: any) => a.job_id).filter(Boolean));
   // כמה פניות רחבות נשארו להיום. ראה src/lib/wideReach.
-  const reachLeft = Math.max(0, DAILY_TARGET - (wideToday.count ?? 0));
   // 30.11.2026: הספירה מגיעה מאותה רשימת לקוחות שהמסך מציג (isAcceptedWaiting), ולא משאילתה נפרדת. שאילתה נפרדת ספרה מי שאישר לפני יותר מ-30 יום והמסך לא הראה אותו, והאריח אמר 1 מול מסך ריק.
   // 30.11.2026, שאול: "כל העמודים צריכים להיטען תוך שתי שניות". כל קריאה אל המסד עולה זמן רשת, והן רצו אחת אחרי השנייה. כל מה שלא תלוי באחר רץ עכשיו יחד.
-  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN] = await Promise.all([
+  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool] = await Promise.all([
     goldReadyCount(sb),
     warmTodayCount(sb),
     loadClients(sb),
@@ -111,8 +110,13 @@ export default async function Dashboard({
       .gte('first_seen', ago(60))
       .limit(3000),
     internalApplied(sb),
+    // 1.12.2026: האריח סופר את מי שאפשר באמת לפנות אליו, כמו המסך. המכסה לבדה אמרה 25 מול מאגר ריק.
+    fetchPool(sb),
   ]);
   const connectWaiting = connectRes.count;
+  const reachEligible = ((reachPool.data ?? []) as unknown as ReachContact[])
+    .filter((c) => eligible(c) && (!RECRUITERS_ONLY || bucketOf(c.title) === 'recruiter')).length;
+  const reachLeft = Math.max(0, Math.min(DAILY_TARGET - (wideToday.count ?? 0), reachEligible));
   const acceptedWaiting: number | null = cl.error ? null : cl.clients.filter(isAcceptedWaiting).length;
   // 28.11.2026, שאול: "כל המידע של מטלות להיום עובר לדף הבית". אותו חישוב בדיוק כמו שהיה במסך המטלות:
   // לקוחות שמחכים לך לפי סוג, כמו בטבלת הלקוחות, ובסדר דחיפות.
@@ -518,7 +522,7 @@ export default async function Dashboard({
           <span>
             {reachLeft > 0
               ? `${reachLeft} פניות לאנשי קשר, בלי קשר למשרה פתוחה`
-              : 'סיימת את המכסה של היום'}
+              : reachEligible === 0 ? 'אין כרגע מי שזכאי לפנייה, המאגר ריק' : 'סיימת את המכסה של היום'}
           </span>
         </span>
         <span className="rt-n">{reachLeft}</span>
