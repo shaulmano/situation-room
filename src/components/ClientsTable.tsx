@@ -253,7 +253,8 @@ function PosterInMail({ j }: { j: import('@/lib/clients').ClientJob }) {
 
 function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; forJob?: ClientJob }) {
   const refresh = useContext(Refresh);
-  const job = forJob ?? c.jobs.find((j) => !j.applied) ?? c.jobs[0];
+  // 1.12.2026: משרה שנסגרה לא מנסחת פנייה. מי שאישר חברות והמשרה שלו נסגרה מקבל הודעת היכרות בלי משרה.
+  const job = forJob ?? c.jobs.find((j) => !j.applied && !j.closed) ?? c.jobs.find((j) => !j.closed);
   const request = c.status === 'none';
   const [style, setStyle] = useState<'direct' | 'standard' | undefined>(undefined);
   const initial = request
