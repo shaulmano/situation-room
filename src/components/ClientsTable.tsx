@@ -282,6 +282,17 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   async function copy() {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
   }
+  // 1.12.2026: מי שאישר חברות והמשרה נסגרה בלינקדאין. סוגרים אותה מכאן, וההודעה עוברת להיכרות בלי משרה.
+  async function closeJob() {
+    if (!job?.appId) return;
+    setBusy(true);
+    const r = await fetch('/api/applications/step', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: job.appId, status: 'rejected', note: CLOSED_NOTE }) }).catch(() => null);
+    setBusy(false);
+    if (!r || !r.ok) { alert('לא נשמר. נסה שוב.'); return; }
+    setText(inviteMessage({ contactName: c.name, title: c.title }));
+    refresh();
+  }
   async function mark(kind: 'sent' | 'skip') {
     setBusy(true);
     let res: Response | null = null;
@@ -317,6 +328,7 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
         <button className="hx-b" title="סוגר את הנוסח בלי לשמור שום דבר" onClick={onDone}>סגור</button>
         <button className="hx-b" title="מעתיק את הנוסח ללוח. אחרי ההדבקה בלינקדאין צרף את הקובץ" onClick={copy}>{copied ? 'הועתק' : 'העתק'}</button>
         {c.profile && <a className="hx-b" title="פותח את הפרופיל בלינקדאין בלשונית חדשה" href={c.profile} target="_blank" rel="noreferrer">פתח בלינקדאין</a>}
+        {!request && job?.applied && job.appId && !job.closed && <button className="hx-b" disabled={busy} title="המשרה עצמה נסגרה, בלי קשר אליך. היא מסומנת סגורה, וההודעה כאן עוברת לנוסח היכרות בלי משרה" onClick={closeJob}>המשרה נסגרה</button>}
         <button className="hx-b main" disabled={busy} title={request ? 'סמן שבקשת החברות נשלחה' : 'סמן שההודעה נשלחה. השלב מתקדם והשורה עוברת להמתנה'} onClick={() => mark('sent')}>{request ? 'ביקשתי' : 'שלחתי'}</button>
         <button className="hx-b" disabled={busy} title="החלטת לא לפנות לאיש הזה. אפשר להחזיר מהשורה" onClick={() => mark('skip')}>לא לפנות</button>
       </div>
