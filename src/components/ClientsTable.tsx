@@ -135,6 +135,23 @@ function ReplyBox({ c }: { c: Client }) {
   );
 }
 
+/** "הסר לעכשיו": מוריד מהרשימה עד שתיפתח בחברה משרה חדשה. בלי שום פנייה ובלי "לא לפנות". */
+function Snooze({ c, undo }: { c: Client; undo?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const refresh = useContext(Refresh);
+  async function go() {
+    setBusy(true);
+    const r = await fetch('/api/contacts', { method: 'PATCH', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: c.id.slice(2), snoozed: !undo }) }).catch(() => null);
+    setBusy(false);
+    if (!r || !r.ok) { alert('לא נשמר. נסה שוב.'); return; }
+    refresh();
+  }
+  return undo
+    ? <><span>הוסר לעכשיו</span> <button className="hx-nbtn" disabled={busy} title="מחזיר את הלקוח לרשימה עכשיו. אחרת הוא חוזר לבד כשתיפתח בחברה משרה חדשה" onClick={go}>החזר לרשימה</button></>
+    : <button className="hx-go" disabled={busy} title="מוריד את הלקוח מהרשימה הנוכחית, בלי לסמן שפנית ובלי 'לא לפנות'. הוא חוזר לבד כשתיפתח בחברה משרה חדשה" onClick={go}>הסר לעכשיו</button>;
+}
+
 /** מחזיר לרשימה מי שסומן "לא לפנות". אותו שדה שכותב גם "מוותר" בפנייה הרחבה. */
 function Unskip({ c }: { c: Client }) {
   const [busy, setBusy] = useState(false);
@@ -657,9 +674,11 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
                   ? <button className="hx-nbtn" title={c.next?.startsWith('פנה ישירות') ? `הוגשו ${SILENT_LIMIT} הגשות ויותר בלי מענה. פנה ישירות למגייס במקום להגיש עוד` : 'פותח נוסח מוכן ושם הקובץ לצירוף, ושלחתי או לא לפנות'} onClick={() => { setHost(inBlock); setAct(act === c.id ? null : c.id); }}>{c.next}</button>
                   : c.urgent ? <button className="hx-nbtn" title="פותח את מה שהוא כתב לך ותשובה מוצעת" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}>{c.next}</button>
                   : c.skipped && c.kind === 'contact' ? <Unskip c={c} />
+                  : c.snoozed && c.kind === 'contact' ? <Snooze c={c} undo />
                   : (c.next ?? '—')}
               </div>
               <div className="hx-gos">
+                {c.kind === 'contact' && !c.urgent && !!c.next && !c.next.startsWith('מחכה') && <Snooze c={c} />}
                 <button className={'hx-go' + (view?.id === c.id && view.tab === 'jobs' ? ' on' : '')} title="פותח את המשרות, התגובה והפעולות של הלקוח" onClick={() => (setHost(inBlock), toggle(c.id, 'jobs'))}>פעולות</button>
                 <button className={'hx-go' + (view?.id === c.id && view.tab === 'edit' ? ' on' : '')} title="עריכת שם, תפקיד, חברה, טלפון, מייל והערה" onClick={() => (setHost(inBlock), toggle(c.id, 'edit'))}>עדכן פרטים</button>
               </div>

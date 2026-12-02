@@ -91,7 +91,7 @@ export async function PATCH(req: NextRequest) {
     | { id?: unknown; phone?: unknown; note?: unknown; contacted?: unknown;
         fullName?: unknown; title?: unknown; company?: unknown; email?: unknown;
         jobId?: unknown; replyDone?: unknown; leftCompany?: unknown;
-        skipped?: unknown }
+        skipped?: unknown; snoozed?: unknown }
     | null;
   const id = typeof body?.id === 'string' ? body.id : '';
   if (!id) return NextResponse.json({ error: 'missing id' }, { status: 400 });
@@ -129,6 +129,11 @@ export async function PATCH(req: NextRequest) {
   // שוויתרת עליו לא קיבל כלום, ולכן הוא לא נספר באחוז המענה.
   if (typeof body?.skipped === 'boolean') {
     patch.skipped_at = body.skipped ? new Date().toISOString() : null;
+  }
+
+  // 2.12.2026: "הסר לעכשיו". נפרד מ-skipped_at: חוזר לבד כשנכנסת משרה חדשה בחברה.
+  if (typeof body?.snoozed === 'boolean') {
+    patch.snoozed_at = body.snoozed ? new Date().toISOString() : null;
   }
 
   if (typeof body?.leftCompany === 'boolean') {

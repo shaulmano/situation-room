@@ -56,6 +56,8 @@ export type Client = {
   silentCount: number;
   /** סומן "לא לפנות" (או ויתור בפנייה הרחבה): אין צעד הבא עד שמחזירים. */
   skipped?: boolean;
+  /** "הסר לעכשיו": מוסתר מהרשימה עד שתיפתח בחברה משרה חדשה, אחרי הרגע שהוסר. */
+  snoozed?: boolean;
   note: string | null; connectedOn: string | null; acceptedAt: string | null;
   contactedAt: string | null; repliedAt: string | null;
   /** המשרה (מפתח dk) שעליה סומן שפנית אליו. מציג ב"הוגשה דרך". */
@@ -96,7 +98,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     const [contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
       pageAll((a, b) => sb.from('contacts')
         .select('id, full_name, title, company, company_key, linkedin_url, email, phone, note, connected_on, contacted_at, replied_at, '
-          + 'reply_done_at, reply_text, reply_draft, reply_url, first_pitch_at, li_seen_at, invite_accepted_at, left_company_at, last_job_id, skipped_at')
+          + 'reply_done_at, reply_text, reply_draft, reply_url, first_pitch_at, li_seen_at, invite_accepted_at, left_company_at, last_job_id, skipped_at, snoozed_at')
         .order('id').range(a, b)),
       pageAll((a, b) => sb.from('gold_recruiters')
         .select('id, company_id, full_name, headline, profile_url, contacted_at, skipped_at, companies(name)')
@@ -240,6 +242,11 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       const waivedAll = (coTotal.get(k) ?? 0) >= 2 && coSkipped.get(k) === coTotal.get(k) && last.jobs.some((j) => !j.applied && !j.closed);
       if (c.skipped_at && !waivedAll) last.skipped = true;
       if (c.skipped_at && !waivedAll && !last.urgent) last.next = null;
+      // 2.12.2026, שאול: "הסר לעכשיו". חוזר רק כשנכנסה משרה פתוחה, שלא הוגשה, ונראתה אחרי הרגע שהוסר. תגובה שממתינה קודמת.
+      if (c.snoozed_at && !last.urgent && !last.skipped) {
+        const back = last.jobs.some((j) => !j.applied && !j.closed && (j.seenAt ?? '') > c.snoozed_at);
+        if (!back) { last.snoozed = true; last.next = null; }
+      }
     }
     // אותו אדם כחבר וגם כבקשה: החבר גובר. זיהוי לפי פרופיל, ובלעדיו לפי שם וחברה.
     const slug = (u?: string | null) => { try { return decodeURIComponent((u ?? '').split('/in/')[1]?.split(/[/?#]/)[0] ?? '').toLowerCase(); } catch { return ''; } };
