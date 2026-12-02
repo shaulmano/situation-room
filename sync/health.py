@@ -38,7 +38,11 @@ def quiet_pipeline():
 # מקורות ששאול הוריד בכוונה (דרושים 20.11, אולג'ובס 15.11, סקרט'ג'ובס 10.11).
 # הם מפסיקים להביא משרות כי כך רצינו, ולא כי הסורק נשבר, ולכן אסור שיפעילו
 # התראה. ההשוואה לפי חלק מהשם באותיות קטנות.
-DROPPED_ON_PURPOSE = ('drushim', 'alljobs', 'secretjobs', 'gotfriends', 'malam')
+# 2.12.2026, שאול: "אפשר להפסיק עם זה?" Jobify נמדד ב-probe ומחזיר 403 מהאתר עצמו,
+# ו-Indeed ו-JobKarov לא הביאו מאז 15-16.11. שלושתם חסומים ואין מה לתקן, ולכן
+# ההתראה רק חזרה פעמיים ביום על אותו דבר. אם אחד מהם ייפתח, אפשר להחזיר אותו לכאן.
+DROPPED_ON_PURPOSE = ('drushim', 'alljobs', 'secretjobs', 'gotfriends', 'malam',
+                      'indeed', 'jobkarov', 'jobify')
 
 
 def sources_gone_quiet():
