@@ -478,9 +478,12 @@ export function connectNoteApplied(title?: string | null, company?: string | nul
   const t = englishTitle({ jobTitle: title ?? '' });
   const co = (company ?? '').trim();
   const via = appliedVia(url);
-  const full = `Hi, I applied to the ${t} position${co ? ` at ${co}` : ''} via ${via}. Connecting so I can send my CV personally. Thanks, Shaul`;
-  if (full.length <= 200) return full;
-  return `Hi, I applied to the ${t} position via ${via}. Connecting so I can send my CV personally. Thanks, Shaul`.slice(0, 200);
+  const end = ` My profile: ${MY_PROFILE}. Thanks, Shaul`;
+  const withCo = `Hi, I applied to the ${t} position${co ? ` at ${co}` : ''} via ${via}. Connecting so I can send my CV personally.${end}`;
+  if (withCo.length <= 200) return withCo;
+  const noCo = `Hi, I applied to the ${t} position via ${via}. Connecting so I can send my CV personally.${end}`;
+  if (noCo.length <= 200) return noCo;
+  return `Hi, I applied to the ${t} position via ${via}.${end}`.slice(0, 200);
 }
 
 /**
@@ -514,13 +517,18 @@ export function inmailMessage(opts: {
   ].join('\n');
 }
 
+/** 2.12.2026, שאול: "בבקשת חברות תוסיף את הפרופיל לינקדאין שלי". */
+const MY_PROFILE = 'linkedin.com/in/shaul-mano-0a7a392';
+
 export function connectNote(_title?: string | null, company?: string | null): string {
   const co = (company ?? '').trim();
-  const head = co
-    ? `Hi, I'm looking for my next role in project, program or release management, or QA leadership, and saw ${co} is hiring.`
-    : "Hi, I'm looking for my next role in project, program or release management, or QA leadership.";
-  const tail = ' 15+ years in high-tech, enterprise SaaS. Happy to send my CV.';
-  const full = head + tail;
-  if (full.length <= 200) return full;
-  return (head.replace(', or QA leadership', '') + tail).slice(0, 200);
+  const role = 'project, program or release management, or QA leadership';
+  const tail = ` 15+ years in high-tech. My profile: ${MY_PROFILE}. Happy to send my CV.`;
+  // הפרופיל תמיד נשאר שלם: מקצרים את הפתיחה ולא את הסוף. מגבלת לינקדאין היא 200 תווים.
+  const heads = [
+    co ? `Hi, I'm looking for my next role in ${role}, and saw ${co} is hiring.` : '',
+    `Hi, I'm looking for my next role in ${role}.`,
+    "Hi, I'm looking for my next role in project, program or release management.",
+  ].filter(Boolean);
+  return (heads.map((h) => h + tail).find((x) => x.length <= 200)) ?? (heads[heads.length - 1] + tail);
 }
