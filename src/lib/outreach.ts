@@ -524,7 +524,7 @@ export function inmailMessage(opts: {
 }
 
 /** 2.12.2026, שאול: "בבקשת חברות תוסיף את הפרופיל לינקדאין שלי". */
-const MY_PROFILE = 'linkedin.com/in/shaul-mano-0a7a392';
+export const MY_PROFILE = 'linkedin.com/in/shaul-mano-0a7a392';
 
 export function connectNote(_title?: string | null, company?: string | null): string {
   const co = (company ?? '').trim();
