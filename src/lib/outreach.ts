@@ -522,13 +522,14 @@ const MY_PROFILE = 'linkedin.com/in/shaul-mano-0a7a392';
 
 export function connectNote(_title?: string | null, company?: string | null): string {
   const co = (company ?? '').trim();
-  const role = 'project, program or release management, or QA leadership';
-  const tail = ` 15+ years in high-tech. My profile: ${MY_PROFILE}. Happy to send my CV.`;
-  // הפרופיל תמיד נשאר שלם: מקצרים את הפתיחה ולא את הסוף. מגבלת לינקדאין היא 200 תווים.
-  const heads = [
-    co ? `Hi, I'm looking for my next role in ${role}, and saw ${co} is hiring.` : '',
-    `Hi, I'm looking for my next role in ${role}.`,
-    "Hi, I'm looking for my next role in project, program or release management.",
+  // 2.12.2026, "תן לי אופטימיזציה": מי שמקבל בקשה מחליט בשנייה. קודם מי אתה ובאיזה ותק, אחר כך הסיבה הקונקרטית
+  // (החברה שלו מגייסת), ואז מה מציעים. הפרופיל והחתימה תמיד שלמים, ומקצרים את הסיבה ולא אותם.
+  const who = "Hi, I'm a Program / QA leader with 15+ years in high-tech";
+  const end = ` Profile: ${MY_PROFILE}. Thanks, Shaul`;
+  const variants = [
+    co ? `${who} and saw ${co} is hiring. Glad to connect and send my CV.${end}` : '',
+    `${who}, looking for my next role. Glad to connect and send my CV.${end}`,
+    `${who}. Glad to connect and send my CV.${end}`,
   ].filter(Boolean);
-  return (heads.map((h) => h + tail).find((x) => x.length <= 200)) ?? (heads[heads.length - 1] + tail);
+  return variants.find((x) => x.length <= 200) ?? variants[variants.length - 1].slice(0, 200);
 }
