@@ -42,7 +42,7 @@ export default async function Connect() {
   // מהחדש לישן (27.11.2026): השאילתה כבר מסודרת לפי found_at יורד, ולא ממיינים מחדש לפי גודל או שם.
 
   return (
-    <main>
+    <main className="wide">
       <div className="head">
         <h1>בקשות חברות</h1>
         <Link className="more" href="/">← חדר המצב</Link>

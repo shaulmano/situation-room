@@ -281,3 +281,4 @@
 .cn-pop-i input{width:auto;margin:0}
 .cn-pop-v{flex:1;overflow:hidden;text-overflow:ellipsis}
 .cn-pop-n{color:var(--t2);font-size:.75rem}
+.hx-main>main.wide{max-width:1700px}
