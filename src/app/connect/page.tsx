@@ -3,6 +3,7 @@ import { serverClient } from '@/lib/server';
 import ConnectList, { type ConnectRow } from '@/components/ConnectList';
 import { goldConnectNote } from '@/lib/gold';
 import ConnectJobs from '@/components/ConnectJobs';
+import { DEV } from '@/lib/clients';
 import { loadJobConnect, JOB_CONNECT_DAILY } from '@/lib/jobConnect';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,7 @@ export default async function Connect() {
     const c: any = co.get(f.company_id);
     return {
       id: f.id, name: f.full_name, headline: f.headline, url: f.profile_url,
+      kind: DEV.test(f.headline ?? '') ? 'מנהל פיתוח' : 'מגייס / HR',
       company: c?.name ?? '', sizeClass: c?.size_class ?? null,
       sizeRange: c?.size_range ?? null, category: c?.category ?? null, city: c?.city ?? null,
       note: goldConnectNote({ name: f.full_name, company: c?.name ?? '', jobTitle: null }),
@@ -49,7 +51,7 @@ export default async function Connect() {
       </div>
       {error && <div className="alert">שגיאה בשליפה: {error.message}</div>}
       <p className="sub">
-        מגייסים ואנשי HR שנמצאו בחברות שאינך מחובר אליהן. <b>העתק הערה</b>, פתח בלינקדאין, שלח בקשת חברות עם ההערה,
+        מגייסים, אנשי HR ומנהלי פיתוח שנמצאו בחברות שאינך מחובר אליהן. <b>העתק הערה</b>, פתח בלינקדאין, שלח בקשת חברות עם ההערה,
         וסמן <b>ביקשתי</b>. כשהוא מאשר, הוא מופיע ב"אישר חברות" וממתין למכתב עם קורות החיים.
         {' '}בקשו כבר: <b>{asked ?? 0}</b>.
       </p>
@@ -60,7 +62,7 @@ export default async function Connect() {
       </p>
       {jc.error && <div className="alert">שגיאה בשליפה: {jc.error}</div>}
       <ConnectJobs rows={jc.rows} left={jc.left} done={jc.done} quota={JOB_CONNECT_DAILY} />
-      <h2>מגייסים שנמצאו</h2>
+      <h2>אנשים שנמצאו</h2>
       <p className="sub">
         מסודר מהחדש לישן לפי מועד שנמצאו. מוצגים {rows.length}{(fr ?? []).length >= 300 ? ' (הראשונים מבין 300 החדשים ביותר)' : ''}.
         {(fr ?? []).length > 0 && ` הכי חדש נמצא ${new Date((fr as any[])[0].found_at).toLocaleDateString('he-IL')}, הכי ישן ${new Date((fr as any[])[(fr as any[]).length - 1].found_at).toLocaleDateString('he-IL')}.`}

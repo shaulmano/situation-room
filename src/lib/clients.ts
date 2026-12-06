@@ -67,7 +67,7 @@ export type Client = {
 };
 
 const REC = /recruit|talent|\bhr\b|human resources|acquisition|sourcer|גיוס|משאבי אנוש|מגייס/i;
-const DEV = /\bcto\b|vp r&d|vp eng|head of (r&d|eng|dev)|engineering manager|director of eng|מנהל פיתוח|סמנכ"ל פיתוח|מנהל ה?מחקר|r&d manager/i;
+export const DEV = /\bcto\b|vp r&d|vp eng|head of (r&d|eng|dev)|engineering manager|director of eng|מנהל פיתוח|סמנכ"ל פיתוח|מנהל ה?מחקר|r&d manager/i;
 
 async function pageAll(build: (from: number, to: number) => any, size = 1000, cap = 8000): Promise<any[]> {
   // 30.11.2026: כל עמוד הוא נסיעת רשת למסד. ארבעה עמודים יוצאים יחד במקום אחד אחרי השני, ועוצרים כשעמוד חזר חלקי.

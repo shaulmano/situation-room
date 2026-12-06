@@ -5,7 +5,7 @@ import MultiFilter, { UNK } from '@/components/MultiFilter';
 export type ConnectRow = {
   id: string; name: string; headline: string | null; url: string;
   company: string; sizeClass: string | null; note: string;
-  sizeRange?: string | null; category?: string | null; city?: string | null;
+  kind?: string; sizeRange?: string | null; category?: string | null; city?: string | null;
 };
 
 
@@ -13,15 +13,17 @@ export type ConnectRow = {
 export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<string | null>(null);
+  const [fKind, setFKind] = useState<string[]>([]);
   const [fSize, setFSize] = useState<string[]>([]);
   const [fCat, setFCat] = useState<string[]>([]);
   const [fLoc, setFLoc] = useState<string[]>([]);
+  const kindOf = (r: ConnectRow) => r.kind || UNK;
   const sizeOf = (r: ConnectRow) => (r.sizeRange ? r.sizeRange + ' עובדים' : UNK);
   const catOf = (r: ConnectRow) => r.category || UNK;
   const locOf = (r: ConnectRow) => r.city || UNK;
   const all = rows.filter((r) => !gone.has(r.id));
-  const live = all.filter((r) => (!fSize.length || fSize.includes(sizeOf(r))) && (!fCat.length || fCat.includes(catOf(r))) && (!fLoc.length || fLoc.includes(locOf(r))));
-  const filtered = !!(fSize.length || fCat.length || fLoc.length);
+  const live = all.filter((r) => (!fKind.length || fKind.includes(kindOf(r))) && (!fSize.length || fSize.includes(sizeOf(r))) && (!fCat.length || fCat.includes(catOf(r))) && (!fLoc.length || fLoc.includes(locOf(r))));
+  const filtered = !!(fKind.length || fSize.length || fCat.length || fLoc.length);
 
   async function mark(id: string, field: 'asked' | 'skipped') {
     setGone((p) => new Set(p).add(id));
@@ -47,7 +49,7 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
     <>
       <div className="reach-count">
         <span className="rc-n">{live.length}</span>
-        <span className="rc-t">{live.length === 0 ? (filtered ? 'אין מגייסים שעומדים בסינון' : 'אין מגייסים ממתינים') : filtered ? `מתוך ${all.length} ממתינים לבקשת חברות` : 'ממתינים לבקשת חברות'}</span>
+        <span className="rc-t">{live.length === 0 ? (filtered ? 'אין אנשים שעומדים בסינון' : 'אין אנשים ממתינים') : filtered ? `מתוך ${all.length} ממתינים לבקשת חברות` : 'ממתינים לבקשת חברות'}</span>
       </div>
       {all.length === 0 && (
         <div className="empty">
@@ -57,11 +59,13 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
       )}
       <div className="cn-tw">
         <table className="cn-tbl">
-          <colgroup><col style={{ width: "12%" }} /><col style={{ width: "18%" }} /><col style={{ width: "11%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "10%" }} /><col style={{ width: "26%" }} /></colgroup>
+          <colgroup><col style={{ width: "11%" }} /><col style={{ width: "9%" }} /><col style={{ width: "16%" }} /><col style={{ width: "10%" }} /><col style={{ width: "9%" }} /><col style={{ width: "12%" }} /><col style={{ width: "9%" }} /><col style={{ width: "24%" }} /></colgroup>
           <thead>
-            <tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
+            <tr><th>שם</th><th>סוג</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
             <tr className="cn-frow">
-              <th></th><th></th><th></th>
+              <th></th>
+              <th><MultiFilter label="סוג" value={fKind} onChange={setFKind} values={all.map(kindOf)} /></th>
+              <th></th><th></th>
               <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={all.map(sizeOf)} /></th>
               <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={all.map(catOf)} /></th>
               <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={all.map(locOf)} /></th>
@@ -72,6 +76,7 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
             {live.map((r) => (
               <tr key={r.id}>
                 <td><b>{r.name}</b></td>
+                <td>{kindOf(r)}</td>
                 <td title={r.headline ?? ''}>{r.headline}</td>
                 <td>{r.company}</td>
                 <td>{sizeOf(r)}</td>

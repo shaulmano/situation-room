@@ -259,7 +259,7 @@
 
 /* בקשות חברות: טבלה עם עמודות (6.12.2026). הכול בשורה אחת, בלי ירידת שורה; טקסט ארוך נחתך עם שלוש נקודות והמלא ב-title */
 .cn-tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
-.cn-tbl{width:100%;min-width:980px;table-layout:fixed;border-collapse:collapse;font-size:.8rem}
+.cn-tbl{width:100%;min-width:1040px;table-layout:fixed;border-collapse:collapse;font-size:.8rem}
 .cn-tbl th{text-align:right;padding:6px 6px;color:var(--t2);font-weight:600;white-space:nowrap}
 .cn-tbl thead tr:first-child th{border-bottom:0;padding-bottom:2px}
 .cn-tbl .cn-frow th{border-bottom:1px solid var(--line);padding-top:0;padding-bottom:6px}
