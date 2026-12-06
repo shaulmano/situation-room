@@ -1,21 +1,9 @@
 'use client';
 import { useState } from 'react';
+import MultiFilter, { UNK } from '@/components/MultiFilter';
 import { SECTOR_LABEL, type JobConnectRow, type Sector } from '@/lib/jobConnect';
 
 
-const UNK = 'לא ידוע';
-// פילטר עמודה: בורר עם הערכים הקיימים ומספר השורות לכל ערך. 6.12.2026.
-function ColFilter({ label, value, onChange, values }: { label: string; value: string; onChange: (v: string) => void; values: string[] }) {
-  const counts = new Map<string, number>();
-  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
-  const opts = [...counts.entries()].sort((a, b) => (a[0] === UNK ? 1 : b[0] === UNK ? -1 : b[1] - a[1] || a[0].localeCompare(b[0])));
-  return (
-    <select className="cn-sel" value={value} onChange={(e) => onChange(e.target.value)} title={`סינון לפי ${label}`} aria-label={`סינון לפי ${label}`}>
-      <option value="">הכל ({values.length})</option>
-      {opts.map(([v, n]) => <option key={v} value={v}>{v} ({n})</option>)}
-    </select>
-  );
-}
 
 export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConnectRow[]; left: number; done: number; quota: number }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
@@ -25,15 +13,15 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
   // ויתור הוא עבודה, ולכן שני הכפתורים מקטינים את המכסה: אחרת כל ויתור
   // היה שואב פנימה חברה חדשה אחרי רענון.
   const remaining = Math.max(0, left - (rows.length - live.length));
-  const [fSize, setFSize] = useState('');
-  const [fCat, setFCat] = useState('');
-  const [fLoc, setFLoc] = useState('');
+  const [fSize, setFSize] = useState<string[]>([]);
+  const [fCat, setFCat] = useState<string[]>([]);
+  const [fLoc, setFLoc] = useState<string[]>([]);
   const sizeOf = (r: JobConnectRow) => (r.sizeRange ? r.sizeRange + ' עובדים' : UNK);
   const catOf = (r: JobConnectRow) => r.category ?? (r.sectors.length ? r.sectors.map((x) => SECTOR_LABEL[x]).join(', ') : UNK);
   const locOf = (r: JobConnectRow) => r.location || UNK;
   const matching = live.filter((r) =>
     (sector === 'all' ? true : sector === 'none' ? r.sectors.length === 0 : r.sectors.includes(sector))
-    && (!fSize || sizeOf(r) === fSize) && (!fCat || catOf(r) === fCat) && (!fLoc || locOf(r) === fLoc));
+    && (!fSize.length || fSize.includes(sizeOf(r))) && (!fCat.length || fCat.includes(catOf(r))) && (!fLoc.length || fLoc.includes(locOf(r))));
   const shown = matching.slice(0, remaining);
   const count = (f: (r: JobConnectRow) => boolean) => live.filter(f).length;
 
@@ -86,7 +74,7 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
       <p className="sub" style={{ marginBottom: 8 }}>
         מסודר מהחדש לישן לפי מועד כניסת המשרה (לפני {shown.length ? shown[0].ageDays : 0} ימים עד לפני {shown.length ? shown[shown.length - 1].ageDays : 0} ימים).
         משרות מה-30 הימים האחרונים בלבד, פתוחות ומתאימות. {sector !== 'all' ? `סינון פעיל: ${sector === 'none' ? 'לא סווג' : SECTOR_LABEL[sector]}.` : 'אין סינון תחום.'}
-        {(fSize || fCat || fLoc) ? ` סינון עמודות: ${[fSize && `גודל ${fSize}`, fCat && `תחום ${fCat}`, fLoc && `מיקום ${fLoc}`].filter(Boolean).join(', ')}.` : ''}
+        {(fSize.length || fCat.length || fLoc.length) ? ` סינון עמודות: ${[fSize.length && `גודל ${fSize.join(' / ')}`, fCat.length && `תחום ${fCat.join(' / ')}`, fLoc.length && `מיקום ${fLoc.join(' / ')}`].filter(Boolean).join(', ')}.` : ''}
         {matching.length > shown.length ? ` ${matching.length - shown.length} נוספות ממתינות למחר, לפי מכסת היום.` : ''}
       </p>
       <div className="cn-tw">
@@ -95,9 +83,9 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
             <tr><th>חברה</th><th>משרה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>גיל המשרה</th><th>פעולות</th></tr>
             <tr className="cn-frow">
               <th></th><th></th>
-              <th><ColFilter label="גודל החברה" value={fSize} onChange={setFSize} values={live.map(sizeOf)} /></th>
-              <th><ColFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={live.map(catOf)} /></th>
-              <th><ColFilter label="מיקום" value={fLoc} onChange={setFLoc} values={live.map(locOf)} /></th>
+              <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={live.map(sizeOf)} /></th>
+              <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={live.map(catOf)} /></th>
+              <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={live.map(locOf)} /></th>
               <th></th><th></th>
             </tr>
           </thead>

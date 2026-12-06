@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import MultiFilter, { UNK } from '@/components/MultiFilter';
 
 export type ConnectRow = {
   id: string; name: string; headline: string | null; url: string;
@@ -8,32 +9,19 @@ export type ConnectRow = {
 };
 
 
-const UNK = 'לא ידוע';
-// פילטר עמודה: בורר עם הערכים הקיימים ומספר השורות לכל ערך. 6.12.2026.
-function ColFilter({ label, value, onChange, values }: { label: string; value: string; onChange: (v: string) => void; values: string[] }) {
-  const counts = new Map<string, number>();
-  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
-  const opts = [...counts.entries()].sort((a, b) => (a[0] === UNK ? 1 : b[0] === UNK ? -1 : b[1] - a[1] || a[0].localeCompare(b[0])));
-  return (
-    <select className="cn-sel" value={value} onChange={(e) => onChange(e.target.value)} title={`סינון לפי ${label}`} aria-label={`סינון לפי ${label}`}>
-      <option value="">הכל ({values.length})</option>
-      {opts.map(([v, n]) => <option key={v} value={v}>{v} ({n})</option>)}
-    </select>
-  );
-}
 
 export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<string | null>(null);
-  const [fSize, setFSize] = useState('');
-  const [fCat, setFCat] = useState('');
-  const [fLoc, setFLoc] = useState('');
+  const [fSize, setFSize] = useState<string[]>([]);
+  const [fCat, setFCat] = useState<string[]>([]);
+  const [fLoc, setFLoc] = useState<string[]>([]);
   const sizeOf = (r: ConnectRow) => (r.sizeRange ? r.sizeRange + ' עובדים' : UNK);
   const catOf = (r: ConnectRow) => r.category || UNK;
   const locOf = (r: ConnectRow) => r.city || UNK;
   const all = rows.filter((r) => !gone.has(r.id));
-  const live = all.filter((r) => (!fSize || sizeOf(r) === fSize) && (!fCat || catOf(r) === fCat) && (!fLoc || locOf(r) === fLoc));
-  const filtered = !!(fSize || fCat || fLoc);
+  const live = all.filter((r) => (!fSize.length || fSize.includes(sizeOf(r))) && (!fCat.length || fCat.includes(catOf(r))) && (!fLoc.length || fLoc.includes(locOf(r))));
+  const filtered = !!(fSize.length || fCat.length || fLoc.length);
 
   async function mark(id: string, field: 'asked' | 'skipped') {
     setGone((p) => new Set(p).add(id));
@@ -73,9 +61,9 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
             <tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
             <tr className="cn-frow">
               <th></th><th></th><th></th>
-              <th><ColFilter label="גודל החברה" value={fSize} onChange={setFSize} values={all.map(sizeOf)} /></th>
-              <th><ColFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={all.map(catOf)} /></th>
-              <th><ColFilter label="מיקום" value={fLoc} onChange={setFLoc} values={all.map(locOf)} /></th>
+              <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={all.map(sizeOf)} /></th>
+              <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={all.map(catOf)} /></th>
+              <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={all.map(locOf)} /></th>
               <th></th>
             </tr>
           </thead>
