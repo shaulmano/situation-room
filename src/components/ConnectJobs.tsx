@@ -79,6 +79,7 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
       </p>
       <div className="cn-tw">
         <table className="cn-tbl">
+          <colgroup><col style={{ width: "13%" }} /><col style={{ width: "22%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "10%" }} /><col style={{ width: "8%" }} /><col style={{ width: "24%" }} /></colgroup>
           <thead>
             <tr><th>חברה</th><th>משרה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>גיל המשרה</th><th>פעולות</th></tr>
             <tr className="cn-frow">

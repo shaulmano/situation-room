@@ -259,16 +259,16 @@
 
 /* בקשות חברות: טבלה עם עמודות (6.12.2026). הכול בשורה אחת, בלי ירידת שורה; טקסט ארוך נחתך עם שלוש נקודות והמלא ב-title */
 .cn-tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
-.cn-tbl{width:100%;border-collapse:collapse;font-size:.8rem}
-.cn-tbl th{text-align:right;padding:6px 8px;color:var(--t2);font-weight:600;white-space:nowrap}
+.cn-tbl{width:100%;min-width:980px;table-layout:fixed;border-collapse:collapse;font-size:.8rem}
+.cn-tbl th{text-align:right;padding:6px 6px;color:var(--t2);font-weight:600;white-space:nowrap}
 .cn-tbl thead tr:first-child th{border-bottom:0;padding-bottom:2px}
 .cn-tbl .cn-frow th{border-bottom:1px solid var(--line);padding-top:0;padding-bottom:6px}
-.cn-tbl td{padding:6px 8px;border-bottom:1px solid var(--hair);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.cn-tbl td{padding:6px 6px;border-bottom:1px solid var(--hair);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cn-tbl tr:last-child td{border-bottom:0}
-.cn-tbl td:last-child{max-width:none;overflow:visible}
+.cn-tbl td:last-child{overflow:visible}
 .cn-tbl .cn-acts{display:flex!important;flex-wrap:nowrap!important;gap:4px}
-.cn-tbl .cn-acts>:is(button,a){width:auto!important;flex:none!important;white-space:nowrap!important;font-size:.72rem!important;padding:4px 8px!important}
-.cn-sel{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:84px;max-width:150px;font:inherit;font-size:.75rem;font-weight:400;padding:3px 6px;border:1px solid var(--btn-line);border-radius:4px;background:#fff;color:inherit;cursor:pointer}
+.cn-tbl .cn-acts>:is(button,a){width:auto!important;flex:none!important;white-space:nowrap!important;font-size:.7rem!important;padding:4px 6px!important}
+.cn-sel{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-width:0;max-width:100%;font:inherit;font-size:.75rem;font-weight:400;padding:3px 6px;border:1px solid var(--btn-line);border-radius:4px;background:#fff;color:inherit;cursor:pointer}
 .cn-sel.on{border-color:var(--ink,#0B1D33);font-weight:600}
 .cn-sel-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cn-pop{position:fixed;z-index:60;background:#fff;border:1px solid var(--btn-line);border-radius:6px;box-shadow:0 4px 14px rgba(11,29,51,.15);font-size:.8rem}

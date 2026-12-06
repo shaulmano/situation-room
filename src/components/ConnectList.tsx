@@ -57,6 +57,7 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
       )}
       <div className="cn-tw">
         <table className="cn-tbl">
+          <colgroup><col style={{ width: "12%" }} /><col style={{ width: "18%" }} /><col style={{ width: "11%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "10%" }} /><col style={{ width: "26%" }} /></colgroup>
           <thead>
             <tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
             <tr className="cn-frow">
