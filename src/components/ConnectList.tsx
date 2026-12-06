@@ -7,15 +7,6 @@ export type ConnectRow = {
   sizeRange?: string | null; category?: string | null; city?: string | null;
 };
 
-function Meta({ size, sector, place }: { size: string | null; sector: string | null; place: string | null }) {
-  const v = (x: string | null) => x || 'לא ידוע';
-  return (
-    <div className="cn-title" title="גודל החברה, תחום העיסוק והמיקום, כפי שהם במאגר החברות. אין במאגר: לא ידוע">
-      <b>גודל:</b> {v(size ? size + ' עובדים' : null)} · <b>תחום:</b> {v(sector)} · <b>מיקום:</b> {v(place)}
-    </div>
-  );
-}
-
 export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<string | null>(null);
@@ -53,27 +44,34 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
           <p>החיפוש במחשב מוסיף אותם בכל ריצה.</p>
         </div>
       )}
-      <div className="cn-list">
-        {live.map((r) => (
-          <div className="cn-card" key={r.id}>
-            <div className="cn-info">
-              <div className="cn-top">
-                <b className="cn-name">{r.name}</b>
-                <span className="cn-co">{r.company}</span>
-              </div>
-              <div className="cn-title">{r.headline}</div>
-              <Meta size={r.sizeRange ?? null} sector={r.category ?? null} place={r.city ?? null} />
-            </div>
-            <div className="cn-acts">
-              <button type="button" className={'cn-b' + (copied === r.id ? ' on' : '')} onClick={() => copy(r)}>
-                {copied === r.id ? '✓ הועתק' : 'העתק הערה'}
-              </button>
-              <a className="cn-b" href={r.url} target="_blank" rel="noreferrer">פתח בלינקדאין</a>
-              <button type="button" className="cn-b main" onClick={() => mark(r.id, 'asked')}>ביקשתי</button>
-              <button type="button" className="cn-b quiet" onClick={() => mark(r.id, 'skipped')}>מוותר</button>
-            </div>
-          </div>
-        ))}
+      <div className="cn-tw">
+        <table className="cn-tbl">
+          <thead>
+            <tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
+          </thead>
+          <tbody>
+            {live.map((r) => (
+              <tr key={r.id}>
+                <td><b>{r.name}</b></td>
+                <td>{r.headline}</td>
+                <td>{r.company}</td>
+                <td>{r.sizeRange ? r.sizeRange + ' עובדים' : 'לא ידוע'}</td>
+                <td>{r.category || 'לא ידוע'}</td>
+                <td>{r.city || 'לא ידוע'}</td>
+                <td>
+                  <div className="cn-acts">
+                    <button type="button" className={'cn-b' + (copied === r.id ? ' on' : '')} onClick={() => copy(r)}>
+                      {copied === r.id ? '✓ הועתק' : 'העתק הערה'}
+                    </button>
+                    <a className="cn-b" href={r.url} target="_blank" rel="noreferrer">פתח בלינקדאין</a>
+                    <button type="button" className="cn-b main" onClick={() => mark(r.id, 'asked')}>ביקשתי</button>
+                    <button type="button" className="cn-b quiet" onClick={() => mark(r.id, 'skipped')}>מוותר</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </>
   );

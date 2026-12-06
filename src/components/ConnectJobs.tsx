@@ -2,15 +2,6 @@
 import { useState } from 'react';
 import { SECTOR_LABEL, type JobConnectRow, type Sector } from '@/lib/jobConnect';
 
-function Meta({ size, sector, place }: { size: string | null; sector: string | null; place: string | null }) {
-  const v = (x: string | null) => x || 'לא ידוע';
-  return (
-    <div className="cn-title" title="גודל החברה, תחום העיסוק והמיקום, כפי שהם במאגר החברות. אין במאגר: לא ידוע">
-      <b>גודל:</b> {v(size ? size + ' עובדים' : null)} · <b>תחום:</b> {v(sector)} · <b>מיקום:</b> {v(place)}
-    </div>
-  );
-}
-
 export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConnectRow[]; left: number; done: number; quota: number }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<string | null>(null);
@@ -75,32 +66,34 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
         משרות מה-30 הימים האחרונים בלבד, פתוחות ומתאימות. {sector !== 'all' ? `סינון פעיל: ${sector === 'none' ? 'לא סווג' : SECTOR_LABEL[sector]}.` : 'אין סינון תחום.'}
         {matching.length > shown.length ? ` ${matching.length - shown.length} נוספות ממתינות למחר, לפי מכסת היום.` : ''}
       </p>
-      <div className="cn-list">
-        {shown.map((r) => (
-          <div className="cn-card" key={r.key}>
-            <div className="cn-info">
-              <div className="cn-top">
-                <b className="cn-name">{r.company}</b>
-                <span className="cn-co">לפני {r.ageDays} ימים</span>
-              </div>
-              <div className="cn-title">
-                {r.jobUrl
-                  ? <a href={r.jobUrl} target="_blank" rel="noreferrer">{r.jobTitle}</a>
-                  : r.jobTitle}
-              </div>
-              <Meta size={r.sizeRange} sector={r.category ?? (r.sectors.length ? r.sectors.map((x) => SECTOR_LABEL[x]).join(', ') : null)} place={r.location} />
-              <div className="cn-title">אין לך אף איש קשר בחברה</div>
-            </div>
-            <div className="cn-acts">
-              <button type="button" className={'cn-b' + (copied === r.key ? ' on' : '')} onClick={() => copy(r)}>
-                {copied === r.key ? '✓ הועתק' : 'העתק הערה'}
-              </button>
-              <a className="cn-b" href={r.searchHref} target="_blank" rel="noreferrer">חפש מגייסים</a>
-              <button type="button" className="cn-b main" onClick={() => mark(r, 'asked')}>ביקשתי</button>
-              <button type="button" className="cn-b quiet" onClick={() => mark(r, 'skipped')}>מוותר</button>
-            </div>
-          </div>
-        ))}
+      <div className="cn-tw">
+        <table className="cn-tbl">
+          <thead>
+            <tr><th>חברה</th><th>משרה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>גיל המשרה</th><th>פעולות</th></tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.key}>
+                <td><b>{r.company}</b></td>
+                <td>{r.jobUrl ? <a href={r.jobUrl} target="_blank" rel="noreferrer">{r.jobTitle}</a> : r.jobTitle}</td>
+                <td>{r.sizeRange ? r.sizeRange + ' עובדים' : 'לא ידוע'}</td>
+                <td>{r.category ?? (r.sectors.length ? r.sectors.map((x) => SECTOR_LABEL[x]).join(', ') : 'לא ידוע')}</td>
+                <td>{r.location || 'לא ידוע'}</td>
+                <td>לפני {r.ageDays} ימים</td>
+                <td>
+                  <div className="cn-acts">
+                    <button type="button" className={'cn-b' + (copied === r.key ? ' on' : '')} onClick={() => copy(r)}>
+                      {copied === r.key ? '✓ הועתק' : 'העתק הערה'}
+                    </button>
+                    <a className="cn-b" href={r.searchHref} target="_blank" rel="noreferrer">חפש מגייסים</a>
+                    <button type="button" className="cn-b main" onClick={() => mark(r, 'asked')}>ביקשתי</button>
+                    <button type="button" className="cn-b quiet" onClick={() => mark(r, 'skipped')}>מוותר</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </>
   );
