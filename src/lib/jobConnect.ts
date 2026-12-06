@@ -36,6 +36,8 @@ export function classifySectors(text: string): Sector[] {
 export type JobConnectRow = {
   key: string; company: string; jobId: string; jobTitle: string; jobUrl: string | null;
   searchHref: string; note: string; ageDays: number; sectors: Sector[];
+  // 6.12.2026: גודל, תחום ומיקום. מהמאגר כשהחברה בו, ואחרת null ("לא ידוע"). לא מנחשים.
+  sizeRange: string | null; category: string | null; location: string | null;
 };
 
 export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; left: number; done: number; error?: string }> {
@@ -59,7 +61,7 @@ export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; 
 
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const { data: ms, error } = await sb.from('matches')
-    .select('score, jobs!inner(id, title, company, url, first_seen, on_target, dismissed_at, closed_at)')
+    .select('score, jobs!inner(id, title, company, url, location, first_seen, on_target, dismissed_at, closed_at)')
     .eq('jobs.on_target', true).is('jobs.dismissed_at', null).is('jobs.closed_at', null)
     .gte('jobs.first_seen', since)
     .order('score', { ascending: false })
@@ -93,11 +95,19 @@ export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; 
     for (const d of (ds ?? []) as any[]) descById.set(d.id, String(d.description ?? '').slice(0, 3000));
   }
 
+  const compBy = new Map<string, any>();
+  const ckeys = [...new Set(cands.flatMap(([k, m]) => [k, companyKey(m.jobs.company)].filter(Boolean) as string[]))];
+  for (let i = 0; i < ckeys.length; i += 100) {
+    const { data: cs } = await sb.from('companies').select('company_key, size_range, category, city').in('company_key', ckeys.slice(i, i + 100));
+    for (const c of (cs ?? []) as any[]) compBy.set(c.company_key, c);
+  }
+
   const rows = cands
     .map(([k, m]) => {
       const j = m.jobs;
       return {
         sectors: classifySectors(`${j.company} ${j.title} ${descById.get(j.id) ?? ''}`),
+        ...(() => { const c = compBy.get(k) ?? compBy.get(companyKey(j.company)); return { sizeRange: c?.size_range ?? null, category: c?.category ?? null, location: j.location || c?.city || null }; })(),
         key: k, company: j.company, jobId: j.id, jobTitle: j.title, jobUrl: j.url ?? null,
         searchHref: peopleAtCompanyHref(j.company, 'recruiter') ?? '',
         note: goldConnectNote({ name: '', company: j.company, jobTitle: j.title }),

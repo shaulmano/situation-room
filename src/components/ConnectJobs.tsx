@@ -2,6 +2,15 @@
 import { useState } from 'react';
 import { SECTOR_LABEL, type JobConnectRow, type Sector } from '@/lib/jobConnect';
 
+function Meta({ size, sector, place }: { size: string | null; sector: string | null; place: string | null }) {
+  const v = (x: string | null) => x || 'לא ידוע';
+  return (
+    <div className="cn-title" title="גודל החברה, תחום העיסוק והמיקום, כפי שהם במאגר החברות. אין במאגר: לא ידוע">
+      <b>גודל:</b> {v(size ? size + ' עובדים' : null)} · <b>תחום:</b> {v(sector)} · <b>מיקום:</b> {v(place)}
+    </div>
+  );
+}
+
 export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConnectRow[]; left: number; done: number; quota: number }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<string | null>(null);
@@ -79,6 +88,7 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
                   ? <a href={r.jobUrl} target="_blank" rel="noreferrer">{r.jobTitle}</a>
                   : r.jobTitle}
               </div>
+              <Meta size={r.sizeRange} sector={r.category ?? (r.sectors.length ? r.sectors.map((x) => SECTOR_LABEL[x]).join(', ') : null)} place={r.location} />
               <div className="cn-title">אין לך אף איש קשר בחברה</div>
             </div>
             <div className="cn-acts">

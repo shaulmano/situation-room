@@ -27,7 +27,7 @@ export default async function Connect() {
   ]);
   const ids = [...new Set((fr ?? []).map((f: any) => f.company_id))];
   const { data: cs } = ids.length
-    ? await sb.from('companies').select('id, name, size_class').in('id', ids)
+    ? await sb.from('companies').select('id, name, size_class, size_range, category, city').in('id', ids)
     : { data: [] as any[] };
   const co = new Map((cs ?? []).map((c: any) => [c.id, c]));
   const rows: ConnectRow[] = (fr ?? []).map((f: any) => {
@@ -35,6 +35,7 @@ export default async function Connect() {
     return {
       id: f.id, name: f.full_name, headline: f.headline, url: f.profile_url,
       company: c?.name ?? '', sizeClass: c?.size_class ?? null,
+      sizeRange: c?.size_range ?? null, category: c?.category ?? null, city: c?.city ?? null,
       note: goldConnectNote({ name: f.full_name, company: c?.name ?? '', jobTitle: null }),
     };
   });

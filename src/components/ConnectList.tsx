@@ -4,7 +4,17 @@ import { useState } from 'react';
 export type ConnectRow = {
   id: string; name: string; headline: string | null; url: string;
   company: string; sizeClass: string | null; note: string;
+  sizeRange?: string | null; category?: string | null; city?: string | null;
 };
+
+function Meta({ size, sector, place }: { size: string | null; sector: string | null; place: string | null }) {
+  const v = (x: string | null) => x || 'לא ידוע';
+  return (
+    <div className="cn-title" title="גודל החברה, תחום העיסוק והמיקום, כפי שהם במאגר החברות. אין במאגר: לא ידוע">
+      <b>גודל:</b> {v(size ? size + ' עובדים' : null)} · <b>תחום:</b> {v(sector)} · <b>מיקום:</b> {v(place)}
+    </div>
+  );
+}
 
 export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
@@ -52,6 +62,7 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
                 <span className="cn-co">{r.company}</span>
               </div>
               <div className="cn-title">{r.headline}</div>
+              <Meta size={r.sizeRange ?? null} sector={r.category ?? null} place={r.city ?? null} />
             </div>
             <div className="cn-acts">
               <button type="button" className={'cn-b' + (copied === r.id ? ' on' : '')} onClick={() => copy(r)}>
