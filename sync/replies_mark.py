@@ -45,6 +45,24 @@ def norm(s):
     return ' '.join((s or '').split()).lower()
 
 
+# 7.12.2026. שלומי בלינקו סומן כמי שענה, והטקסט היחיד שנרשם היה
+# "shaul mano CV (קובץ מצורף)", כלומר שם הקובץ ששאול עצמו שלח. הסוכן
+# מחליט מי שלח אחרון לפי קידומת "You:" בשורת הרשימה, והודעה שהיא קובץ
+# בלבד כנראה מוצגת בלי הקידומת, ולכן נקראה כהודעה שלהם.
+#
+# זאת הגנה בצד המסד ולא החלפה של בדיקת הסוכן: תגובה שכולה שם של קובץ
+# קורות החיים של שאול אינה יכולה להיות מה שמישהו אחר כתב לו.
+_OWN_CV = re.compile(
+    r'^\s*(shaul[\s_\-]*mano|שאול[\s_\-]*מנו)[^\n]{0,60}?'
+    r'(cv|resume|קורות)[^\n]{0,40}?'
+    r'(\(?(קובץ מצורף|attachment|attached)\)?)?\s*$', re.I)
+
+
+def is_own_cv_file(text):
+    t = (text or '').strip()
+    return bool(t) and bool(_OWN_CV.match(t)) and len(t) < 80
+
+
 # כתובת מייל שנכתבה בתוך תגובה.
 #
 # 14.11.2026. בר זרקו מ-Similarweb ענתה "תשלח לי בפרטי" ונתנה את
@@ -141,6 +159,10 @@ def main():
     hit = miss = mails = created = 0
     for r in rows:
         name = (r.get('name') or '').strip()
+        if is_own_cv_file(r.get('text')):
+            print('  skipped, text is only the name of Shaul\'s own CV file '
+                  '(his own message, not a reply): %s' % name[:50])
+            continue
         who = by_url.get((r.get('url') or '').strip()) or by_name.get(norm(name))
         if who and name_count.get(norm(name), 0) > 1:
             print('  two contacts share this name, matched %s: %s'
