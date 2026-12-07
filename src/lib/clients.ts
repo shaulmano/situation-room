@@ -93,31 +93,35 @@ async function pageAll(build: (from: number, to: number) => any, size = 1000, ca
 export type FeedItem = { job: ClientJob; key: string; company: string; clientIds: string[] };
 export type Orphan = { company: string; jobs: { id: string; title: string; url: string | null; ageDays: number | null }[] };
 
-export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans: Orphan[]; feed: FeedItem[]; error?: string }> {
+export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans: Orphan[]; feed: FeedItem[]; error?: string; perf?: Record<string, number> }> {
+  // 7.12.2026: זמן כל שאילתה בנפרד, כדי שיהיה אפשר לראות מה איטי. מוצג ב-?perf=1.
+  const perf: Record<string, number> = {};
+  const T0 = Date.now();
+  const tm = <X,>(name: string, p: Promise<X>): Promise<X> => { const t = Date.now(); return p.then((r) => { perf[name] = Date.now() - t; return r; }); };
   try {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
     const [bl, contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
-      loadBlacklist(sb),
-      pageAll((a, b) => sb.from('contacts')
+      tm('blacklist', loadBlacklist(sb)),
+      tm('contacts', pageAll((a, b) => sb.from('contacts')
         .select('id, full_name, title, company, company_key, linkedin_url, email, phone, note, connected_on, contacted_at, replied_at, '
           + 'reply_done_at, reply_text, reply_draft, reply_url, first_pitch_at, li_seen_at, invite_accepted_at, left_company_at, last_job_id, skipped_at, snoozed_at')
-        .order('id').range(a, b)),
-      pageAll((a, b) => sb.from('gold_recruiters')
+        .order('id').range(a, b))),
+      tm('gold', pageAll((a, b) => sb.from('gold_recruiters')
         .select('id, company_id, full_name, headline, profile_url, contacted_at, skipped_at, companies(name)')
-        .order('id').range(a, b)),
+        .order('id').range(a, b))),
       // 7.12.2026, שאול: "כל שמירה לוקחת המון זמן". השאילתה הזאת עברה דרך matches (20,000 שורות, חמש גרסאות לכל משרה)
       // ולקחה בממוצע שנייה, עד שבע, ב-6,000 קריאות, ובכל שמירה היא רצה מחדש. התוצאה היא 131 משרות. עכשיו היא קוראת
       // ישירות מ-jobs, שהאינדקס שלה כבר מכסה את התנאים. אין אף משרה פתוחה בלי שורת התאמה (נמדד), ו-score.py משלים תוך שעה.
-      pageAll((a, b) => sb.from('jobs')
+      tm('jobs', pageAll((a, b) => sb.from('jobs')
         .select('id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at, via_request, recruiter_name, recruiter_url')
         .eq('on_target', true).is('dismissed_at', null).is('closed_at', null)
         .gte('first_seen', since).order('id').range(a, b), 1000, 4000)
-        .then((rows: any[]) => rows.map((j) => ({ jobs: j }))),
-      pageAll((a, b) => sb.from('applications')
-        .select('id, job_id, status, stage, sent_at, note, followup_at, channel, also_direct, jobs(id, title, company, url, first_seen, posted, via_request)').order('id').range(a, b)),
-      pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b)),
-      pageAll((a, b) => sb.from('jobs').select('id, title, company').not('dismissed_at', 'is', null).gte('first_seen', since).order('id').range(a, b)).catch(() => []),
-      pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => []),
+        .then((rows: any[]) => rows.map((j) => ({ jobs: j })))),
+      tm('applications', pageAll((a, b) => sb.from('applications')
+        .select('id, job_id, status, stage, sent_at, note, followup_at, channel, also_direct, jobs(id, title, company, url, first_seen, posted, via_request)').order('id').range(a, b))),
+      tm('aliases', pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b))),
+      tm('dismissed', pageAll((a, b) => sb.from('jobs').select('id, title, company').not('dismissed_at', 'is', null).gte('first_seen', since).order('id').range(a, b)).catch(() => [])),
+      tm('prior', pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => [])),
     ]);
 
     const dismissedPosting = new Set<string>((dismissedRows as any[]).map((r) => postingKey(r.company, r.title)));
@@ -308,7 +312,8 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     }
     const day = (j: ClientJob) => new Date(j.posted ? `${j.posted}T00:00:00` : (j.seenAt ?? 0)).setHours(0, 0, 0, 0);
     feed.sort((a, b) => day(b.job) - day(a.job) || (b.job.seenAt ?? '').localeCompare(a.job.seenAt ?? ''));
-    return { clients: out, orphans, feed };
+    perf.queries_done_at = perf.queries_done_at ?? 0; perf.total = Date.now() - T0;
+    return { clients: out, orphans, feed, perf };
   } catch (e: any) {
     return { clients: [], orphans: [], feed: [], error: String(e?.message ?? e) };
   }
