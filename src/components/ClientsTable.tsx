@@ -542,14 +542,15 @@ export default function ClientsTable(rawProps: { clients: Client[]; packed?: imp
   // 7.12.2026: כמה זמן לקח הרענון עצמו, כדי לדעת אם האיטיות בשרת, ברשת או בציור המסך. מוצג מתחת להודעה.
   const t0r = useRef(0);
   const [lastMs, setLastMs] = useState<number | null>(null);
-  useEffect(() => { if (!pending && t0r.current) { setLastMs(Date.now() - t0r.current); t0r.current = 0; } }, [pending]);
+  // המדידה מסתיימת כשהנתונים החדשים מהשרת מגיעים (props חדשים), לא כש-pending משתנה: router.refresh לא ממתין, ו-pending יכול לא להשתנות בכלל.
+  useEffect(() => { if (t0r.current) { setLastMs(Date.now() - t0r.current); t0r.current = 0; } }, [rawProps.feed, rawProps.packed, rawProps.clients]);
   const refresh = () => { t0r.current = Date.now(); start(() => router.refresh()); window.dispatchEvent(new Event('nav-counts-refresh')); };
   const clients = useMemo(() => props.clients.slice(), [props.clients, ver]);
   const feed = useMemo(() => props.feed.filter((f) => !f.job.closed), [props.feed, ver]);
   return (
     <Refresh.Provider value={refresh}><Local.Provider value={local}>
       {pending && <div className="hx-toast">נשמר. מרענן את הרשימה…</div>}
-      {!pending && lastMs !== null && <div dir="ltr" style={{ position: 'fixed', bottom: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: '#0B1D33', color: '#fff', padding: '6px 12px', borderRadius: 6, fontSize: 12 }}>save {(lastSaveMs / 1000).toFixed(1)}s · refresh {(lastMs / 1000).toFixed(1)}s</div>}
+      {lastMs !== null && <div dir="ltr" style={{ position: 'fixed', bottom: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: '#0B1D33', color: '#fff', padding: '6px 12px', borderRadius: 6, fontSize: 12 }}>save {(lastSaveMs / 1000).toFixed(1)}s · refresh {(lastMs / 1000).toFixed(1)}s</div>}
       {last && !pending && (
         <div className="hx-toast hx-undo">
           {last.kind === 'applied' ? 'סומנה כהוגשה' : 'סומנה כלא רלוונטית'}{last.label ? `: ${last.label}` : ''}.{' '}
