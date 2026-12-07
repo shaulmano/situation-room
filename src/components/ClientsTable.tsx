@@ -1,4 +1,5 @@
 'use client';
+import BlacklistButton from '@/components/BlacklistButton';
 import { peopleAtCompanyHref } from '@/lib/contacts';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -444,6 +445,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
           <div key={j.dk} className={"hx-rowwrap" + (j.priorApplied !== null ? " hx-prior" : "") + (page !== 'clients' ? (j.applied ? " hx-sub" : " hx-nsub") : j.applied ? " hx-proc" : "")}>
             <div className="hx-job">
               <div className="hx-jt"><b>{j.title}</b><span>{f.company}{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
+                {!j.applied && f.company !== 'ללא שם חברה' && <BlacklistButton company={f.company} />}
                 {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
                 {j.applied && j.alsoDirect && <em className="hx-tag gray" title="הוגשה גם ישירות באתר וגם דרך מכר או HR">גם ישירות</em>}
                 {j.applied && cs.filter((c) => c.contactedAt && c.lastJobDk === j.dk).map((c) => <em key={c.id} className="hx-tag done" title="הגשת דרך האיש הזה, וסימנת שפנית אליו על המשרה הזאת">הוגשה דרך {c.name}</em>)}

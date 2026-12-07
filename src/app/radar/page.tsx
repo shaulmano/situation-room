@@ -1,3 +1,4 @@
+import { loadBlacklist, isBlacklisted } from '@/lib/blacklist';
 import Link from 'next/link';
 import { serverClient } from '@/lib/server';
 import { jobAge } from '@/lib/age';
@@ -63,7 +64,8 @@ export default async function Radar({
     .order('first_seen', { ascending: false })
     .limit(500);
 
-  const all = (rows ?? []).filter((j: any) => !appliedIds.has(j.id));
+  const bl = await loadBlacklist(sb);
+  const all = (rows ?? []).filter((j: any) => !appliedIds.has(j.id) && !isBlacklisted(bl, j.company));
 
   const counts = all.reduce<Record<string, number>>((acc, j: any) => {
     const s = j.source || 'SEO';

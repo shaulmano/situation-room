@@ -282,3 +282,5 @@
 .cn-pop-v{flex:1;overflow:hidden;text-overflow:ellipsis}
 .cn-pop-n{color:var(--t2);font-size:.75rem}
 .hx-main>main.wide{max-width:1700px}
+/* 7.12.2026: כפתור רשימה שחורה בכותרת המשרה. קטן, באותה שורה, ולא חוסם את הכותרת. */
+.hx-bl{font-size:.75rem;min-height:30px;padding:0 10px;margin-inline-start:auto;color:var(--muted,#5b6b7e)}

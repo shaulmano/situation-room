@@ -24,6 +24,7 @@ const GROUPS: { title: string; items: { href: string; label: string; tip: string
     { href: '/applications', label: 'הגשות', tip: 'כל המשרות שהגשת אליהן והסטטוס שלהן' },
     { href: '/radar', label: 'מתחת לרדאר', tip: 'משרות שנמצאו בחיפוש בוליאני בגוגל' },
     { href: '/gold', label: 'חברות זהב', tip: 'חברות יעד, אנשי גיוס ומשרות מאומתות' },
+    { href: '/blacklist', label: 'רשימה שחורה', tip: 'חברות שביקשת לא לקבל מהן משרות. אפשר להחזיר כל אחת להצגה' },
   ] },
   { title: 'מערכת', items: [
     { href: '/sources', label: 'מקורות', tip: 'מצב הסריקה של כל לוח משרות' },

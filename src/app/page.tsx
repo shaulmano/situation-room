@@ -1,3 +1,4 @@
+import { loadBlacklist, isBlacklisted } from '@/lib/blacklist';
 import Link from 'next/link';
 import { serverClient } from '@/lib/server';
 import { goldKeySet, goldGenericMessage } from '@/lib/gold';
@@ -147,7 +148,8 @@ export default async function Dashboard({
   // **רק שורות רדאר פתוחות מסתירות.** שורה שהוא סגר במתחת לרדאר מפסיקה
   // להסתיר, כי הסתרה לנצח על סמך שורה סגורה היא בדיוק החור השקט שהמסכים
   // האלה כבר נפלו בו פעמיים.
-  const radarRows = (radarOpen.data ?? []).filter((j: any) => !appliedIds.has(j.id));
+  const blAll = await loadBlacklist(sb);
+  const radarRows = (radarOpen.data ?? []).filter((j: any) => !appliedIds.has(j.id) && !isBlacklisted(blAll, j.company));
   const radarKeys = new Set(radarRows.map((j: any) => postingKey(j.company, j.title)));
   const radarCount = radarRows.length;
 
@@ -182,10 +184,12 @@ export default async function Dashboard({
       .order('first_seen', { ascending: false, referencedTable: 'jobs' })
       .limit(900);
 
+    const bl = await loadBlacklist(sb);
     const best = new Map<string, any>();
     for (const m of (data ?? []) as any[]) {
       const id = m.jobs?.id;
       if (!id) continue;
+      if (isBlacklisted(bl, m.jobs.company)) continue;
       if (!best.has(id) || best.get(id).score < m.score) best.set(id, m);
     }
     // One row per posting, not per board: the same job reaches the feed from

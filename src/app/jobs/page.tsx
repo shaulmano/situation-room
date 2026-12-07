@@ -1,3 +1,4 @@
+import { loadBlacklist, isBlacklisted } from '@/lib/blacklist';
 import Link from 'next/link';
 import { serverClient } from '@/lib/server';
 import { goldKeySet, goldGenericMessage } from '@/lib/gold';
@@ -97,11 +98,13 @@ export default async function Jobs({
     if (!part || part.length < 1000) break;
   }
 
+  const bl = await loadBlacklist(sb);
   // One row per job: keep only the CV that scored it highest.
   const best = new Map<string, any>();
   for (const m of (data ?? []) as any[]) {
     const id = m.jobs?.id;
     if (!id) continue;
+    if (isBlacklisted(bl, m.jobs.company)) continue;
     // Still the best-scoring CV per job, that is what the chip names.
     if (!best.has(id) || best.get(id).score < m.score) best.set(id, m);
   }

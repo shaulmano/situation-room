@@ -1,3 +1,4 @@
+import { loadBlacklist, isBlacklisted } from '@/lib/blacklist';
 import { companyKey, contactsByCompanyKeys, peopleAtCompanyHref } from '@/lib/contacts';
 import { loadAliases, goldConnectNote } from '@/lib/gold';
 import { loadApplied } from '@/lib/priorApplication';
@@ -68,10 +69,12 @@ export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; 
     .limit(900);
   if (error) return { rows: [], left, done, error: error.message };
 
+  const bl = await loadBlacklist(sb);
   const bestByCo = new Map<string, any>();
   for (const m of (ms ?? []) as any[]) {
     const j = m.jobs; if (!j?.id || appliedIds.has(j.id)) continue;
     const k = keyOf(j.company);
+    if (isBlacklisted(bl, j.company, k)) continue;
     if (!k || decided.has(k) || appliedCos.has(k)) continue;
     const cur = bestByCo.get(k);
     if (!cur || cur.score < m.score) bestByCo.set(k, m);

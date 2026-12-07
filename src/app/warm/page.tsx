@@ -17,6 +17,7 @@ import { cvFamilyForTitle } from '@/lib/outreach';
 import LinkedinQueue from '@/components/LinkedinQueue';
 import InviteQueue from '@/components/InviteQueue';
 import PosterQueue, { type PosterRow } from '@/components/PosterQueue';
+import { loadBlacklist, isBlacklisted } from '@/lib/blacklist';
 import Refresh from '@/components/Refresh';
 import WarmPicker, { type Pick } from '@/components/WarmPicker';
 
@@ -282,10 +283,12 @@ async function WarmBody({
   const posters: PosterRow[] = [...byPoster.values()];
 
   // שורה אחת למשרה, הגרסה שקיבלה את הניקוד הגבוה ביותר.
+  const bl = await loadBlacklist(sb);
   const best = new Map<string, any>();
   for (const m of (data ?? []) as any[]) {
     const id = m.jobs?.id;
     if (!id) continue;
+    if (isBlacklisted(bl, m.jobs.company) && !appliedIds.has(id)) continue;
     if (!best.has(id) || best.get(id).score < m.score) best.set(id, m);
   }
 

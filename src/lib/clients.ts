@@ -1,3 +1,4 @@
+import { loadBlacklist } from '@/lib/blacklist';
 import { companyKey } from '@/lib/contacts';
 import { postingKey } from '@/lib/dedupe';
 
@@ -95,6 +96,7 @@ export type Orphan = { company: string; jobs: { id: string; title: string; url: 
 export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans: Orphan[]; feed: FeedItem[]; error?: string }> {
   try {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const bl = await loadBlacklist(sb);
     const [contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
       pageAll((a, b) => sb.from('contacts')
         .select('id, full_name, title, company, company_key, linkedin_url, email, phone, note, connected_on, contacted_at, replied_at, '
@@ -130,6 +132,8 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     }
     const put = (j: any, applied: boolean, status?: string | null, stage?: string | null, sentAt?: string | null, appId?: string | null, note?: string | null, followupAt?: string | null, internal = false, alsoDirect = false) => {
       if (!j?.id) return;
+      // 7.12.2026: חברה ברשימה השחורה לא מוצגת. משרה שכבר הוגשה אליה נשארת, כי זה היסטוריה.
+      if (!applied && bl.size && (bl.has(companyKey(j.company)) || bl.has(keyOf(j.company)))) return;
       // 27.11.2026: משרה בלי שם חברה (דיאלוג, SQLink) קיבלה מפתח ריק ונעלמה מהמסך. עכשיו כל אחת היא שורה נפרדת בחברות בלי איש קשר.
       const k = keyOf(j.company) || (applied ? '' : '__nc:' + j.id); if (!k) return;
       const m = jobsByCo.get(k) ?? new Map<string, ClientJob>();
