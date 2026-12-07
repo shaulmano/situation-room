@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 let memo: { at: number; body: any } | null = null;
 export async function GET(req: Request) {
   const fresh = new URL(req.url).searchParams.has('fresh');
-  if (!fresh && memo && Date.now() - memo.at < 30_000) return NextResponse.json(memo.body);
+  if (!fresh && memo && Date.now() - memo.at < 8_000) return NextResponse.json(memo.body);
   const sb = serverClient();
   const cl = await loadClients(sb);
   const list = cl.error ? [] : cl.clients.filter((c) => !!c.next && !c.next.startsWith('מחכה'));

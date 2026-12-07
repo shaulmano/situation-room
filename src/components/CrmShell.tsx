@@ -87,7 +87,7 @@ export default function CrmShell({ children }: { children: React.ReactNode }) {
       if (path.startsWith('/login') || path.startsWith('/auth')) return;
       let cached: { at: number; d: any } | null = null;
       try { cached = JSON.parse(sessionStorage.getItem('navCounts') || 'null'); } catch {}
-      if (cached) { apply(cached.d); if (!force && Date.now() - cached.at < 30_000) return; }
+      if (cached) { apply(cached.d); if (!force && Date.now() - cached.at < 5_000) return; }
       fetch('/api/nav-counts' + (fresh ? '?fresh=1' : ''), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (dead || !d) return;
         apply(d);
