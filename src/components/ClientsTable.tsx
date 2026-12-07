@@ -496,9 +496,24 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
   );
 }
 
-export default function ClientsTable(rawProps: { clients: Client[]; packed?: import('@/lib/clients').PackedClient[]; pool?: ClientJob[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; accepted?: boolean; group?: Group } }) {
+export default function ClientsTable(rawProps: { lazyRest?: boolean; clients: Client[]; packed?: import('@/lib/clients').PackedClient[]; pool?: ClientJob[]; feed: FeedItem[]; page?: 'clients' | 'with' | 'without'; initial?: { waiting?: boolean; replied?: boolean; accepted?: boolean; group?: Group } }) {
   const router = useRouter();
-  const unpacked = useMemo(() => (rawProps.packed ? unpackClients(rawProps.packed, rawProps.pool ?? []) : rawProps.clients), [rawProps.packed, rawProps.pool, rawProps.clients]);
+  // שאר הלקוחות (מעבר ל-150 הראשונים) נטענים ברקע, אחרי שהמסך כבר מוצג ואחרי כל רענון. הראשונים תמיד טריים מהשרת.
+  const [rest, setRest] = useState<{ packed: import('@/lib/clients').PackedClient[]; pool: ClientJob[] } | null>(null);
+  useEffect(() => {
+    if (!rawProps.lazyRest) return;
+    let dead = false;
+    const run = () => fetch('/api/clients-rest', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!dead && d?.packed) setRest(d); }).catch(() => {});
+    const ric = (window as any).requestIdleCallback as ((f: () => void) => number) | undefined;
+    if (ric) ric(run); else setTimeout(run, 300);
+    return () => { dead = true; };
+  }, [rawProps.lazyRest, rawProps.packed]);
+  const unpacked = useMemo(() => {
+    const head = rawProps.packed ? unpackClients(rawProps.packed, rawProps.pool ?? []) : rawProps.clients;
+    if (!rawProps.lazyRest || !rest) return head;
+    const have = new Set(head.map((c) => c.id));
+    return [...head, ...unpackClients(rest.packed.filter((c) => !have.has(c.id)), rest.pool)];
+  }, [rawProps.packed, rawProps.pool, rawProps.clients, rawProps.lazyRest, rest]);
   const props = { ...rawProps, clients: unpacked };
   const [pending, start] = useTransition();
   // 27.11.2026, שאול: "מעבר בין טאב לטאב בסימון משאיר את אותם פרטים". הרענון מהשרת לוקח כחמש שניות,
@@ -558,6 +573,7 @@ export default function ClientsTable(rawProps: { clients: Client[]; packed?: imp
   return (
     <Refresh.Provider value={refresh}><Local.Provider value={local}>
       {pending && <div className="hx-toast">נשמר. מרענן את הרשימה…</div>}
+      {rawProps.lazyRest && !rest && <div className="mut" style={{ fontSize: 12 }}>טוען את שאר הלקוחות ברקע. המספרים והחיפוש יושלמו עוד רגע.</div>}
       {lastMs !== null && <div dir="ltr" style={{ position: 'fixed', bottom: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: '#0B1D33', color: '#fff', padding: '6px 12px', borderRadius: 6, fontSize: 12 }}>save {(lastSaveMs / 1000).toFixed(1)}s · refresh {(lastMs / 1000).toFixed(1)}s{rscInfo}</div>}
       {last && !pending && (
         <div className="hx-toast hx-undo">
