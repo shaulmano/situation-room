@@ -23,7 +23,8 @@ function enteredLabel(seen: string | null): { text: string; fresh: boolean } | n
 }
 
 const inflight = new Set<Promise<unknown>>();
-const track = <T,>(p: Promise<T>): Promise<T> => { inflight.add(p); p.finally(() => inflight.delete(p)).catch(() => {}); return p; };
+let lastSaveMs = 0;
+const track = <T,>(p: Promise<T>): Promise<T> => { const t = Date.now(); p.finally(() => { lastSaveMs = Date.now() - t; }).catch(() => {}); inflight.add(p); p.finally(() => inflight.delete(p)).catch(() => {}); return p; };
 const Refresh = createContext<(appliedJobId?: string) => void>(() => {});
 /** מסמן הגשה מיד בשני התצוגות, לפני שהשרת ענה. false מחזיר אם השמירה נכשלה. */
 const Local = createContext<(jobId: string, on: boolean, kind?: 'applied' | 'dismissed', label?: string) => void>(() => {});
@@ -548,7 +549,7 @@ export default function ClientsTable(rawProps: { clients: Client[]; packed?: imp
   return (
     <Refresh.Provider value={refresh}><Local.Provider value={local}>
       {pending && <div className="hx-toast">נשמר. מרענן את הרשימה…</div>}
-      {!pending && lastMs !== null && <div className="mut" dir="ltr" style={{ fontSize: 11 }}>last refresh {(lastMs / 1000).toFixed(1)}s</div>}
+      {!pending && lastMs !== null && <div dir="ltr" style={{ position: 'fixed', bottom: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 60, background: '#0B1D33', color: '#fff', padding: '6px 12px', borderRadius: 6, fontSize: 12 }}>save {(lastSaveMs / 1000).toFixed(1)}s · refresh {(lastMs / 1000).toFixed(1)}s</div>}
       {last && !pending && (
         <div className="hx-toast hx-undo">
           {last.kind === 'applied' ? 'סומנה כהוגשה' : 'סומנה כלא רלוונטית'}{last.label ? `: ${last.label}` : ''}.{' '}
