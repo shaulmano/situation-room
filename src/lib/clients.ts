@@ -328,3 +328,22 @@ export function slimForJobs(clients: Client[], feed: FeedItem[]): Client[] {
   for (const f of feed) for (const id of f.clientIds) need.add(id);
   return clients.filter((c) => need.has(c.id)).map((c) => ({ ...c, jobs: [] }));
 }
+
+/**
+ * 7.12.2026: כל חברה עם N אנשי קשר שלחה N עותקים של אותן משרות. בשליחה לדפדפן כל משרה נשלחת פעם אחת (pool),
+ * ולכל לקוח רק רשימת מפתחות. בצד הלקוח מחזירים אותה לצורה המקורית, ולכן שום רכיב לא משתנה.
+ */
+export type PackedClient = Omit<Client, 'jobs'> & { jobKeys: string[] };
+export function packClients(clients: Client[]): { packed: PackedClient[]; pool: ClientJob[] } {
+  const pool = new Map<string, ClientJob>();
+  const packed = clients.map((c) => {
+    const { jobs, ...rest } = c;
+    for (const j of jobs) if (!pool.has(j.dk)) pool.set(j.dk, j);
+    return { ...rest, jobKeys: jobs.map((j) => j.dk) };
+  });
+  return { packed, pool: [...pool.values()] };
+}
+export function unpackClients(packed: PackedClient[], pool: ClientJob[]): Client[] {
+  const m = new Map(pool.map((j) => [j.dk, { ...j }]));
+  return packed.map(({ jobKeys, ...rest }) => ({ ...rest, jobs: jobKeys.map((k) => m.get(k)!).filter(Boolean) }));
+}
