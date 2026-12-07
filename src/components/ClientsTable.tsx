@@ -536,12 +536,17 @@ export default function ClientsTable(props: { clients: Client[]; feed: FeedItem[
     if (!r || !r.ok) { alert('הביטול לא נשמר. נסה שוב.'); start(() => router.refresh()); return; }
     start(() => router.refresh());
   }
-  const refresh = () => { start(() => router.refresh()); window.dispatchEvent(new Event('nav-counts-refresh')); };
+  // 7.12.2026: כמה זמן לקח הרענון עצמו, כדי לדעת אם האיטיות בשרת, ברשת או בציור המסך. מוצג מתחת להודעה.
+  const t0r = useRef(0);
+  const [lastMs, setLastMs] = useState<number | null>(null);
+  useEffect(() => { if (!pending && t0r.current) { setLastMs(Date.now() - t0r.current); t0r.current = 0; } }, [pending]);
+  const refresh = () => { t0r.current = Date.now(); start(() => router.refresh()); window.dispatchEvent(new Event('nav-counts-refresh')); };
   const clients = useMemo(() => props.clients.slice(), [props.clients, ver]);
   const feed = useMemo(() => props.feed.filter((f) => !f.job.closed), [props.feed, ver]);
   return (
     <Refresh.Provider value={refresh}><Local.Provider value={local}>
       {pending && <div className="hx-toast">נשמר. מרענן את הרשימה…</div>}
+      {!pending && lastMs !== null && <div className="mut" dir="ltr" style={{ fontSize: 11 }}>last refresh {(lastMs / 1000).toFixed(1)}s</div>}
       {last && !pending && (
         <div className="hx-toast hx-undo">
           {last.kind === 'applied' ? 'סומנה כהוגשה' : 'סומנה כלא רלוונטית'}{last.label ? `: ${last.label}` : ''}.{' '}

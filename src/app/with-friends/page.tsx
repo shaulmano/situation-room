@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams?: { perf?: s
       <div className="hx-top"><h1>משרות עם חברים</h1><span className="mut">משרות בחברות שיש בהן לפחות חבר אחד בלינקדאין</span></div>
       {error && <div className="hx-err">שגיאה בשליפה: {error}</div>}
       <ClientsTable clients={clients} feed={feed} page="with" />
-      {perf && <div dir="ltr" style={{ fontSize: 12, color: '#7E8FA3', margin: '8px 0' }}>server data: {Date.now() - t0}ms · {JSON.stringify(qperf)}</div>}
+      {perf && <div dir="ltr" style={{ fontSize: 12, color: '#7E8FA3', margin: '8px 0' }}>server data: {Date.now() - t0}ms · {JSON.stringify(qperf)} · payload {Math.round(JSON.stringify({ clients, feed }).length / 1024)}KB</div>}
     </>
   );
 }
