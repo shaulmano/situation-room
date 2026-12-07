@@ -1,6 +1,7 @@
 'use client';
 import MarkApplied from './MarkApplied';
 import GoldSkipJob from './GoldSkipJob';
+import BlacklistButton from './BlacklistButton';
 import { Fragment, useState } from 'react';
 import CvFilePick from '@/components/CvFilePick';
 
@@ -187,7 +188,7 @@ export default function GoldList(
                 )}
               </div>
               </div>
-              <div className="cn-acts cn-flow"><MarkApplied id={j.id} internal /><GoldSkipJob id={j.id} /></div>
+              <div className="cn-acts cn-flow"><MarkApplied id={j.id} internal /><GoldSkipJob id={j.id} /><BlacklistButton company={r.name} cls="mark" /></div>
             </div>
           ))}
 

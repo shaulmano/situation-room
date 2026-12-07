@@ -10,6 +10,7 @@ import { loadApplied } from '@/lib/priorApplication';
 import { GOLD_DAILY, GOLD_QUOTA, goldConnectNote, goldGenericMessage, goldMessage, goldRank, loadAliases, type GoldCompany } from '@/lib/gold';
 import { jobPlace, cityOf } from '@/lib/jobLocation';
 import { postingKey } from '@/lib/dedupe';
+import { loadBlacklist } from '@/lib/blacklist';
 import { internalApplied } from '@/lib/internalApplied';
 
 export const dynamic = 'force-dynamic';
@@ -163,6 +164,7 @@ export default async function Gold() {
     const c = cityOf(j.location);
     return cities.some((x) => !x || !c || x === c);
   };
+  const blK = await loadBlacklist(sb);
   const jobsByKey = new Map<string, any[]>();
   // משרות בחברות עם איש גיוס מאומת שלא הוצגו, והסיבה. שקיפות: 22.11.2026 שאול
   // שאל "למה רק משרה אחת", והתשובה הייתה צריכה להיות כתובה על המסך.
@@ -178,6 +180,8 @@ export default async function Gold() {
   let watchedVerified = 0;
   for (const j of (jobsRaw ?? []) as any[]) {
     if (appliedIds.has(j.id)) { drop(j, 'הוגשה'); continue; }
+    // 7.12.2026: חברה ברשימה השחורה (נוספה מכל מסך משרות).
+    if (blK.size && blK.has(companyKey(j.company))) { drop(j, 'ברשימה השחורה'); continue; }
     if (twinApplied(j)) { drop(j, 'אותה משרה כבר הוגשה בכתובת אחרת'); continue; }
     const wk = companyKey(j.company);
     if (wk && byKey.has(resolve(wk))) { watched++; if (isVerified(j)) watchedVerified++; }
