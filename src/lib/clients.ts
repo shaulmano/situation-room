@@ -96,8 +96,8 @@ export type Orphan = { company: string; jobs: { id: string; title: string; url: 
 export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans: Orphan[]; feed: FeedItem[]; error?: string }> {
   try {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const bl = await loadBlacklist(sb);
-    const [contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
+    const [bl, contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
+      loadBlacklist(sb),
       pageAll((a, b) => sb.from('contacts')
         .select('id, full_name, title, company, company_key, linkedin_url, email, phone, note, connected_on, contacted_at, replied_at, '
           + 'reply_done_at, reply_text, reply_draft, reply_url, first_pitch_at, li_seen_at, invite_accepted_at, left_company_at, last_job_id, skipped_at, snoozed_at')
@@ -105,10 +105,14 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       pageAll((a, b) => sb.from('gold_recruiters')
         .select('id, company_id, full_name, headline, profile_url, contacted_at, skipped_at, companies(name)')
         .order('id').range(a, b)),
-      pageAll((a, b) => sb.from('matches')
-        .select('jobs!inner(id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at, via_request, recruiter_name, recruiter_url)')
-        .eq('jobs.on_target', true).is('jobs.dismissed_at', null).is('jobs.closed_at', null)
-        .gte('jobs.first_seen', since).order('job_id').range(a, b), 1000, 4000),
+      // 7.12.2026, שאול: "כל שמירה לוקחת המון זמן". השאילתה הזאת עברה דרך matches (20,000 שורות, חמש גרסאות לכל משרה)
+      // ולקחה בממוצע שנייה, עד שבע, ב-6,000 קריאות, ובכל שמירה היא רצה מחדש. התוצאה היא 131 משרות. עכשיו היא קוראת
+      // ישירות מ-jobs, שהאינדקס שלה כבר מכסה את התנאים. אין אף משרה פתוחה בלי שורת התאמה (נמדד), ו-score.py משלים תוך שעה.
+      pageAll((a, b) => sb.from('jobs')
+        .select('id, title, company, url, first_seen, posted, location, on_target, dismissed_at, closed_at, via_request, recruiter_name, recruiter_url')
+        .eq('on_target', true).is('dismissed_at', null).is('closed_at', null)
+        .gte('first_seen', since).order('id').range(a, b), 1000, 4000)
+        .then((rows: any[]) => rows.map((j) => ({ jobs: j }))),
       pageAll((a, b) => sb.from('applications')
         .select('id, job_id, status, stage, sent_at, note, followup_at, channel, also_direct, jobs(id, title, company, url, first_seen, posted, via_request)').order('id').range(a, b)),
       pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b)),
