@@ -318,3 +318,13 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     return { clients: [], orphans: [], feed: [], error: String(e?.message ?? e) };
   }
 }
+
+/**
+ * 7.12.2026, שאול: "כל שמירה לוקחת המון זמן". מסכי "לפי משרה" קיבלו את כל 2,800 הלקוחות, כל אחד עם עותק של משרות החברה
+ * שלו: 3.3MB שנשלחים מחדש אחרי כל שמירה. הם צריכים רק את מי שמוצמד למשרה ברשימה, והמשרות כבר נמצאות ב-feed.
+ */
+export function slimForJobs(clients: Client[], feed: FeedItem[]): Client[] {
+  const need = new Set<string>();
+  for (const f of feed) for (const id of f.clientIds) need.add(id);
+  return clients.filter((c) => need.has(c.id)).map((c) => ({ ...c, jobs: [] }));
+}

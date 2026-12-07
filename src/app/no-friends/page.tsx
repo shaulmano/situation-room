@@ -1,5 +1,5 @@
 import { serverClient } from '@/lib/server';
-import { loadClients } from '@/lib/clients';
+import { loadClients, slimForJobs } from '@/lib/clients';
 import ClientsTable from '@/components/ClientsTable';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,8 @@ export default async function Page({ searchParams }: { searchParams?: { perf?: s
   const t0 = Date.now();
   const perf = searchParams?.perf === '1';
   const sb = serverClient();
-  const { clients, feed, error, perf: qperf } = await loadClients(sb);
+  const { clients: allClients, feed, error, perf: qperf } = await loadClients(sb);
+  const clients = slimForJobs(allClients, feed);
   return (
     <>
       <div className="hx-top"><h1>משרות ללא חברים</h1><span className="mut">משרות בחברות שאין בהן אף חבר בלינקדאין</span></div>
