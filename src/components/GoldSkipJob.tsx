@@ -15,6 +15,7 @@ export default function GoldSkipJob({ id }: { id: string }) {
       body: JSON.stringify({ id }),
     }).catch(() => null);
     if (!res || !res.ok) { setDone(false); return; }
+    try { sessionStorage.removeItem('navCounts'); } catch {}
     if (sec instanceof HTMLElement) { sec.hidden = true; sec.style.display = 'none'; }
     // רענון: כרטיס שנשארה בו אפס משרות יורד, והספירה בכותרת מתעדכנת.
     router.refresh();
