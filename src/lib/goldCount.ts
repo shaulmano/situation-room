@@ -4,6 +4,7 @@ import { loadApplied } from '@/lib/priorApplication';
 import { loadAliases } from '@/lib/gold';
 import { jobPlace, cityOf } from '@/lib/jobLocation';
 import { postingKey } from '@/lib/dedupe';
+import { loadBlacklist } from '@/lib/blacklist';
 
 const CORE_ROLES = [
   'QA Director', 'QA Manager', 'Head of QA', 'QA Team Leader',
@@ -30,6 +31,7 @@ export async function goldReadyCount(sb: any): Promise<number | null> {
           .eq('verified_ok', true)
           .is('gold_skipped_at', null)
           .is('left_company_at', null)
+          .not('company_key', 'is', null)
           .not('verified_key', 'is', null)
           .not('linkedin_url', 'is', null)
           .order('id', { ascending: true })
@@ -57,8 +59,8 @@ export async function goldReadyCount(sb: any): Promise<number | null> {
       }
       return jobs;
     };
-    const [aliases, vKeys, appliedRes, jobs] = await Promise.all([
-      loadAliases(sb), loadV(), loadApplied(sb), loadJobs(),
+    const [aliases, vKeys, appliedRes, jobs, blK] = await Promise.all([
+      loadAliases(sb), loadV(), loadApplied(sb), loadJobs(), loadBlacklist(sb),
     ]);
     if (!vKeys || !jobs) return null;
     const resolve = (k: string) => aliases.get(k) ?? k;
@@ -77,6 +79,8 @@ export async function goldReadyCount(sb: any): Promise<number | null> {
     const keys = new Set<string>();
     for (const j of jobs) {
       if (appliedIds.has(j.id)) continue;
+      // 8.12.2026: אותו שער כמו במסך: חברה ברשימה השחורה לא נספרת.
+      if (blK.size && blK.has(companyKey(j.company))) continue;
       const cities = appliedTwins.get(twinKey(j));
       const c = cityOf(j.location);
       if (cities && cities.some((x) => !x || !c || x === c)) continue;
