@@ -19,9 +19,14 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
   const sizeOf = (r: JobConnectRow) => (r.sizeRange ? r.sizeRange + ' עובדים' : UNK);
   const catOf = (r: JobConnectRow) => r.category ?? (r.sectors.length ? r.sectors.map((x) => SECTOR_LABEL[x]).join(', ') : UNK);
   const locOf = (r: JobConnectRow) => r.location || UNK;
-  const matching = live.filter((r) =>
+  // 8.12.2026, שאול: "fix this filter". המספרים ברשימת כל עמודה היו על כל המועמדות, בלי קשר לשאר הסינונים הפעילים
+  // (הכל 215 גם כשכבר נבחרו גודל ומיקום). עכשיו כל רשימה סופרת את מי שעובר את שאר הסינונים, והמספר הוא מה שיוצג אם בוחרים בו.
+  const pass = (r: JobConnectRow, skip?: 'size' | 'cat' | 'loc') =>
     (sector === 'all' ? true : sector === 'none' ? r.sectors.length === 0 : r.sectors.includes(sector))
-    && (!fSize.length || fSize.includes(sizeOf(r))) && (!fCat.length || fCat.includes(catOf(r))) && (!fLoc.length || fLoc.includes(locOf(r))));
+    && (skip === 'size' || !fSize.length || fSize.includes(sizeOf(r)))
+    && (skip === 'cat' || !fCat.length || fCat.includes(catOf(r)))
+    && (skip === 'loc' || !fLoc.length || fLoc.includes(locOf(r)));
+  const matching = live.filter((r) => pass(r));
   const shown = matching.slice(0, remaining);
   const count = (f: (r: JobConnectRow) => boolean) => live.filter(f).length;
 
@@ -84,9 +89,9 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
             <tr><th>חברה</th><th>משרה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>גיל המשרה</th><th>פעולות</th></tr>
             <tr className="cn-frow">
               <th></th><th></th>
-              <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={live.map(sizeOf)} /></th>
-              <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={live.map(catOf)} /></th>
-              <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={live.map(locOf)} /></th>
+              <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={live.filter((r) => pass(r, 'size')).map(sizeOf)} natural /></th>
+              <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={live.filter((r) => pass(r, 'cat')).map(catOf)} /></th>
+              <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={live.filter((r) => pass(r, 'loc')).map(locOf)} /></th>
               <th></th><th></th>
             </tr>
           </thead>

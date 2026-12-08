@@ -22,7 +22,12 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
   const catOf = (r: ConnectRow) => r.category || UNK;
   const locOf = (r: ConnectRow) => r.city || UNK;
   const all = rows.filter((r) => !gone.has(r.id));
-  const live = all.filter((r) => (!fKind.length || fKind.includes(kindOf(r))) && (!fSize.length || fSize.includes(sizeOf(r))) && (!fCat.length || fCat.includes(catOf(r))) && (!fLoc.length || fLoc.includes(locOf(r))));
+  const pass = (r: ConnectRow, skip?: 'kind' | 'size' | 'cat' | 'loc') =>
+    (skip === 'kind' || !fKind.length || fKind.includes(kindOf(r)))
+    && (skip === 'size' || !fSize.length || fSize.includes(sizeOf(r)))
+    && (skip === 'cat' || !fCat.length || fCat.includes(catOf(r)))
+    && (skip === 'loc' || !fLoc.length || fLoc.includes(locOf(r)));
+  const live = all.filter((r) => pass(r));
   const filtered = !!(fKind.length || fSize.length || fCat.length || fLoc.length);
 
   async function mark(id: string, field: 'asked' | 'skipped') {
@@ -64,11 +69,11 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
             <tr><th>שם</th><th>סוג</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
             <tr className="cn-frow">
               <th></th>
-              <th><MultiFilter label="סוג" value={fKind} onChange={setFKind} values={all.map(kindOf)} /></th>
+              <th><MultiFilter label="סוג" value={fKind} onChange={setFKind} values={all.filter((r) => pass(r, 'kind')).map(kindOf)} /></th>
               <th></th><th></th>
-              <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={all.map(sizeOf)} /></th>
-              <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={all.map(catOf)} /></th>
-              <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={all.map(locOf)} /></th>
+              <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={all.filter((r) => pass(r, 'size')).map(sizeOf)} natural /></th>
+              <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={all.filter((r) => pass(r, 'cat')).map(catOf)} /></th>
+              <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={all.filter((r) => pass(r, 'loc')).map(locOf)} /></th>
               <th></th>
             </tr>
           </thead>

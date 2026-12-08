@@ -7,8 +7,11 @@ export const UNK = 'לא ידוע';
  * פילטר עמודה עם בחירה מרובה (6.12.2026). ריק = הכל. הרשימה נפתחת במיקום קבוע
  * ולא בתוך הטבלה, כי העטיפה של הטבלה גוללת ותחתוך אותה.
  */
-export default function MultiFilter({ label, value, onChange, values }: {
-  label: string; value: string[]; onChange: (v: string[]) => void; values: string[];
+// סדר טבעי לטווחי גודל ("1-10", "11-50", "1,001+"): לפי המספר הראשון, לא לפי כמה יש מכל אחד.
+const lead = (v: string) => { const m = v.replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : Infinity; };
+
+export default function MultiFilter({ label, value, onChange, values, natural }: {
+  label: string; value: string[]; onChange: (v: string[]) => void; values: string[]; natural?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; w: number } | null>(null);
@@ -19,7 +22,7 @@ export default function MultiFilter({ label, value, onChange, values }: {
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
   // ערך שנבחר ונגמר (נשלחה בקשה, למשל) נשאר ברשימה עם 0, כדי שאפשר יהיה לבטל אותו
   for (const v of value) if (!counts.has(v)) counts.set(v, 0);
-  const opts = [...counts.entries()].sort((a, b) => (a[0] === UNK ? 1 : b[0] === UNK ? -1 : b[1] - a[1] || a[0].localeCompare(b[0])));
+  const opts = [...counts.entries()].sort((a, b) => (a[0] === UNK ? 1 : b[0] === UNK ? -1 : natural ? lead(a[0]) - lead(b[0]) : b[1] - a[1] || a[0].localeCompare(b[0])));
 
   useEffect(() => {
     if (!open) return;
