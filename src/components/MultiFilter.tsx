@@ -14,7 +14,7 @@ export default function MultiFilter({ label, value, onChange, values, natural }:
   label: string; value: string[]; onChange: (v: string[]) => void; values: string[]; natural?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; w: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; w: number; maxH: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -48,7 +48,13 @@ export default function MultiFilter({ label, value, onChange, values, natural }:
     if (!open && btn.current) {
       const r = btn.current.getBoundingClientRect();
       const w = Math.max(r.width, 210);
-      setPos({ top: r.bottom + 2, left: Math.max(4, Math.min(r.right - w, window.innerWidth - w - 4)), w });
+      // 8.12.2026, שאול: הרשימה נחתכה בתחתית המסך ולא הראתה את שאר האפשרויות. פותחים כלפי מעלה כשאין מקום מתחת,
+      // והגובה מוגבל למקום שיש, עם גלילה בתוך הרשימה.
+      const below = window.innerHeight - r.bottom - 12, above = r.top - 12, up = below < 240 && above > below;
+      const left = Math.max(4, Math.min(r.right - w, window.innerWidth - w - 4));
+      const room = up ? above : below;
+      setPos(up ? { bottom: window.innerHeight - r.top + 2, left, w, maxH: Math.max(120, Math.min(320, room - 44)) }
+                : { top: r.bottom + 2, left, w, maxH: Math.max(120, Math.min(320, room - 44)) });
     }
     setOpen(!open);
   }
@@ -62,11 +68,11 @@ export default function MultiFilter({ label, value, onChange, values, natural }:
         <span className="cn-sel-t">{text}</span><span aria-hidden>▾</span>
       </button>
       {open && pos && (
-        <div ref={box} className="cn-pop" style={{ top: pos.top, left: pos.left, width: pos.w }} role="listbox" aria-multiselectable="true">
+        <div ref={box} className="cn-pop" style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.w }} role="listbox" aria-multiselectable="true">
           <div className="cn-pop-h">
             <button type="button" className="cn-pop-b" onClick={() => onChange([])} disabled={!value.length}>נקה בחירה</button>
           </div>
-          <div className="cn-pop-l">
+          <div className="cn-pop-l" style={{ maxHeight: pos.maxH }}>
             {opts.map(([v, n]) => (
               <label key={v} className="cn-pop-i">
                 <input type="checkbox" checked={value.includes(v)} onChange={() => flip(v)} />
