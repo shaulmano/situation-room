@@ -18,44 +18,53 @@ const CORE_ROLES = [
  */
 export async function goldReadyCount(sb: any): Promise<number | null> {
   try {
-    const aliases = await loadAliases(sb);
-    const resolve = (k: string) => aliases.get(k) ?? k;
-
+    // 8.12.2026: ארבע השליפות רצו בזו אחר זו, והאריח בדף הבית חיכה לכולן.
+    // הן בלתי תלויות, ולכן רצות יחד.
     const freshV = Date.now() - 14 * 86400000;
-    const vKeys = new Set<string>();
-    for (let from = 0; from < 8000; from += 1000) {
-      const r = await sb.from('contacts')
-        .select('verified_key, verified_at')
-        .eq('verified_ok', true)
-        .is('gold_skipped_at', null)
-        .is('left_company_at', null)
-        .not('verified_key', 'is', null)
-        .not('linkedin_url', 'is', null)
-        .order('id', { ascending: true })
-        .range(from, from + 999);
-      if (r.error) return null;
-      for (const c of (r.data ?? []) as any[]) {
-        if (c.verified_at && new Date(c.verified_at).getTime() >= freshV) vKeys.add(c.verified_key);
-      }
-      if (!r.data || r.data.length < 1000) break;
-    }
-    if (!vKeys.size) return 0;
-
-    const { rows: applied } = await loadApplied(sb);
-    const appliedIds = new Set(applied.map((a: any) => a.job_id).filter(Boolean));
     const since = new Date(Date.now() - 60 * 86400000).toISOString();
-    const jobs: any[] = [];
-    for (let from = 0; from < 6000; from += 1000) {
-      const r = await sb.from('jobs')
-        .select('id, title, company, found_for, location, live_checked_at')
-        .eq('on_target', true).is('closed_at', null).is('gold_skipped_at', null)
-        .gte('first_seen', since)
-        .order('first_seen', { ascending: false }).order('id', { ascending: true })
-        .range(from, from + 999);
-      if (r.error || !r.data) return null;
-      jobs.push(...r.data);
-      if (r.data.length < 1000) break;
-    }
+    const loadV = async () => {
+      const vKeys = new Set<string>();
+      for (let from = 0; from < 8000; from += 1000) {
+        const r = await sb.from('contacts')
+          .select('verified_key, verified_at')
+          .eq('verified_ok', true)
+          .is('gold_skipped_at', null)
+          .is('left_company_at', null)
+          .not('verified_key', 'is', null)
+          .not('linkedin_url', 'is', null)
+          .order('id', { ascending: true })
+          .range(from, from + 999);
+        if (r.error) return null;
+        for (const c of (r.data ?? []) as any[]) {
+          if (c.verified_at && new Date(c.verified_at).getTime() >= freshV) vKeys.add(c.verified_key);
+        }
+        if (!r.data || r.data.length < 1000) break;
+      }
+      return vKeys;
+    };
+    const loadJobs = async () => {
+      const jobs: any[] = [];
+      for (let from = 0; from < 6000; from += 1000) {
+        const r = await sb.from('jobs')
+          .select('id, title, company, found_for, location, live_checked_at')
+          .eq('on_target', true).is('closed_at', null).is('gold_skipped_at', null)
+          .gte('first_seen', since)
+          .order('first_seen', { ascending: false }).order('id', { ascending: true })
+          .range(from, from + 999);
+        if (r.error || !r.data) return null;
+        jobs.push(...r.data);
+        if (r.data.length < 1000) break;
+      }
+      return jobs;
+    };
+    const [aliases, vKeys, appliedRes, jobs] = await Promise.all([
+      loadAliases(sb), loadV(), loadApplied(sb), loadJobs(),
+    ]);
+    if (!vKeys || !jobs) return null;
+    const resolve = (k: string) => aliases.get(k) ?? k;
+    if (!vKeys.size) return 0;
+    const applied = appliedRes.rows;
+    const appliedIds = new Set(applied.map((a: any) => a.job_id).filter(Boolean));
     const fresh = Date.now() - 48 * 3600 * 1000;
     const twinKey = (j: any) => postingKey(j.company, j.title);
     const appliedTwins = new Map<string, string[]>();
