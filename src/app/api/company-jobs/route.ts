@@ -12,7 +12,7 @@ export const maxDuration = 30;
  * **גוגל לא נבדק**: נמדד ב-14.11 שהוא לא עונה לשרתים (מסך "הפעל JavaScript"), ולכן חיפוש בוליאני אפשרי רק מהחיפוש המתוזמן.
  * דף קריירה שנבנה ב-JavaScript מחזיר ריק, והתשובה אומרת את זה במקום להכריז "אין משרות".
  */
-const ROLE = /(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tpm|operations)\b.{0,40}\b(manager|director|lead|head|leader|vp)\b|\b(manager|director|head|lead|vp)\b.{0,40}\b(project|program|delivery|release|qa|quality|pmo)\b|\bPMO\b|\bTPM\b|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|איכות|משלוח)|בדיקות תוכנה|QA/i;
+const ROLE = /\b(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tpm|operations)\b.{0,40}\b(manager|director|lead|head|leader|vp)\b|\b(manager|director|head|lead|vp)\b.{0,40}\b(project|program|delivery|release|qa|quality|pmo)\b|\bPMO\b|\bTPM\b|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|איכות|משלוח)|בדיקות תוכנה|\bQA\b/i;
 
 type Job = { title: string; url: string; source: string };
 type Check = { name: string; status: 'ok' | 'none' | 'blocked' | 'na'; note?: string };
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
       let found = 0;
       for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
         const text = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        if (text.length > 4 && text.length < 120 && ROLE.test(text)) {
+        if (text.length > 4 && text.length < 120 && ROLE.test(text) && /\/(jobs?|careers?|positions?|openings?|apply)\/|comeet\.|greenhouse\.|lever\.co|ashbyhq|workable\.|smartrecruiters|משרה/i.test(m[1])) {
           let href = m[1]; try { href = new URL(href, r.url).href; } catch {}
           add({ title: text, url: href, source: 'דף הקריירה' }); found++;
         }
