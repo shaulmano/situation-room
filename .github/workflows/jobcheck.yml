@@ -1,17 +1,30 @@
 name: Job check in a real browser
-run-name: jobcheck ${{ inputs.company }}
+run-name: jobcheck ${{ inputs.batch == 'true' && 'nightly batch' || inputs.company }}
 
 # 9.12.2026. הכפתור "בדיקה בדפדפן": דף קריירה שנבנה ב-JavaScript לא נקרא
 # מפונקציית שרת. כאן Chromium אמיתי פותח אותו וקורא מה שהוא מציג.
 # ורקפלו נפרד מ-cv.yml בכוונה: הקבוצה של cv.yml מתורגת, ובדיקה של דקה
 # היתה מעכבת שם קורות חיים ופוש.
+#
+# ריצת לילה (`batch=true`): חברות החברים שלא נבדקו הכי הרבה זמן, מאה בכל לילה,
+# והמסך מציג את התוצאה האחרונה. הקרון של GitHub הוא UTC בלבד: 21:30 הוא 23:30 בישראל בחורף.
 on:
+  schedule:
+    - cron: '30 21 * * *'
   workflow_dispatch:
     inputs:
       company_key:
-        required: true
+        required: false
       company:
-        required: true
+        required: false
+      batch:
+        description: 'true: nightly batch over the friends companies'
+        required: false
+        default: 'false'
+      limit:
+        description: 'batch size (default 100)'
+        required: false
+        default: '100'
       urls:
         description: 'space separated candidate URLs'
         required: false
@@ -23,7 +36,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,14 +49,25 @@ jobs:
         run: |
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
+      - name: Nightly batch
+        if: github.event_name == 'schedule' || inputs.batch == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          LIMIT: ${{ inputs.limit || '100' }}
+        run: |
+          python sync/jobcheck_batch.py pick /tmp/batch_in.json "$LIMIT"
+          node tools/job_check.mjs --batch /tmp/batch_in.json /tmp/batch_out.json || true
+          python sync/jobcheck_batch.py write /tmp/batch_out.json
       - name: Check
+        if: github.event_name == 'workflow_dispatch' && inputs.batch != 'true'
         continue-on-error: true
         env:
           COMPANY: ${{ inputs.company }}
           URLS: ${{ inputs.urls }}
         run: node tools/job_check.mjs /tmp/jobcheck.json "$COMPANY" $URLS
       - name: Write the result
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.batch != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}

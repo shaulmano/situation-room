@@ -1,0 +1,63 @@
+"""Nightly job check: pick the friends' companies whose last check is oldest, and write results.
+Run: python sync/jobcheck_batch.py pick <out.json> [limit]
+     python sync/jobcheck_batch.py write <results.json>
+Companies with no site or careers URL are written once as 'unread', so they go to the back of the queue
+instead of being picked every night."""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gmail_sync import sql, q
+
+PICK = """
+select c.company_key, c.name, c.careers_url, c.website
+from companies c
+left join company_job_checks j on j.company_key = c.company_key
+where c.company_key in (
+  select coalesce(a.company_key, k.company_key)
+  from contacts k left join company_aliases a on a.alias_key = k.company_key
+  where (k.source is null or k.source in ('linkedin_invite','manual') or k.invite_accepted_at is not null)
+    and k.company_key is not null and k.friends_hidden_at is null)
+order by j.checked_at asc nulls first, c.company_key
+limit %d
+"""
+
+def rows(res):
+    return res if isinstance(res, list) else res.get("result", res.get("rows", []))
+
+def pick(out, limit):
+    todo, nourl = [], []
+    for r in rows(sql(PICK % limit)):
+        urls = []
+        if r.get("careers_url"):
+            urls.append(r["careers_url"])
+        w = (r.get("website") or "").strip()
+        if w:
+            base = (w if w.startswith("http") else "https://" + w).rstrip("/")
+            urls += [base + "/careers", base + "/jobs"]
+        item = {"key": r["company_key"], "company": r["name"], "urls": urls}
+        (todo if urls else nourl).append(item)
+    for it in nourl:
+        sql("insert into company_job_checks (company_key, company, status, jobs, note, requested_at, checked_at) "
+            "values (%s,%s,'unread','[]','no site or careers url in registry', now(), now()) "
+            "on conflict (company_key) do update set status='unread', note=excluded.note, checked_at=now()"
+            % (q(it["key"]), q(it["company"])))
+    json.dump(todo, open(out, "w", encoding="utf-8"), ensure_ascii=False)
+    print("to check", len(todo), "no url", len(nourl))
+
+def write(path):
+    try:
+        res = json.load(open(path, encoding="utf-8"))
+    except Exception as e:
+        print("no results:", e); return
+    for r in res:
+        sql("insert into company_job_checks (company_key, company, status, jobs, note, requested_at, checked_at) "
+            "values (%s,%s,%s,%s::jsonb,%s, now(), now()) "
+            "on conflict (company_key) do update set company=excluded.company, status=excluded.status, "
+            "jobs=excluded.jobs, note=excluded.note, checked_at=now()"
+            % (q(r["key"]), q(r["company"]), q(r["status"]), q(json.dumps(r["jobs"], ensure_ascii=False)), q(r.get("note"))))
+    print("written", len(res))
+
+if __name__ == "__main__":
+    if sys.argv[1] == "pick":
+        pick(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 120)
+    else:
+        write(sys.argv[2])
