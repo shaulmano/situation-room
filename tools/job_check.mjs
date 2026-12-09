@@ -17,12 +17,40 @@ const SENIOR = /\b(manager|lead|leader(?! in)|director|head|vp|principal)\b|מנ
 const fitOf = (t) => (FOREIGN.test(t) ? null : STRONG.test(t) ? 'strong' : (WEAK.test(t) && SENIOR.test(t)) ? 'maybe' : null);
 const TITLE_KEYS = ['title', 'jobTitle', 'job_title', 'positionName', 'text', 'name', 'position'];
 
+// ---- מערכות גיוס: כשהדף מפנה ללוח של ATS מוכר, קוראים את ה-API הציבורי שלו ישירות ----
+// בניגוד לקריאת דף, כאן הרשימה שלמה: אפס משרות הוא תשובה אמיתית ולא "לא קראתי".
+function atsOf(u) {
+  let m;
+  if ((m = u.match(/(?:job-)?boards(?:-api)?\.(?:eu\.)?greenhouse\.io\/(?:v1\/boards\/|embed\/job_board\?for=)?([a-z0-9_-]+)/i)) && !/^(embed|v1)$/i.test(m[1])) return { kind: 'greenhouse', slug: m[1] };
+  if ((m = u.match(/greenhouse\.io\/embed\/job_board(?:\/js)?\?for=([a-z0-9_-]+)/i))) return { kind: 'greenhouse', slug: m[1] };
+  if ((m = u.match(/(?:jobs|api)\.(?:eu\.)?lever\.co\/(?:v0\/postings\/)?([a-z0-9_-]+)/i))) return { kind: 'lever', slug: m[1] };
+  if ((m = u.match(/jobs\.ashbyhq\.com\/([a-z0-9_.%-]+)/i))) return { kind: 'ashby', slug: m[1] };
+  if ((m = u.match(/apply\.workable\.com\/(?:api\/v\d\/(?:widget\/)?accounts\/)?([a-z0-9_-]+)/i)) && !/^(api|j)$/i.test(m[1])) return { kind: 'workable', slug: m[1] };
+  if ((m = u.match(/\/\/([a-z0-9-]+)\.breezy\.hr/i))) return { kind: 'breezy', slug: m[1] };
+  if ((m = u.match(/\/\/([a-z0-9-]+)\.bamboohr\.com/i))) return { kind: 'bamboo', slug: m[1] };
+  if ((m = u.match(/(?:careers|jobs)\.smartrecruiters\.com\/([A-Za-z0-9_-]+)/i))) return { kind: 'smartrecruiters', slug: m[1] };
+  return null;
+}
+async function atsJobs({ kind, slug }) {
+  const get = async (url) => { const r = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(kind + ' ' + r.status); return r.json(); };
+  if (kind === 'greenhouse') { const d = await get(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs`); return d.jobs.map((j) => ({ t: j.title, u: j.absolute_url })); }
+  if (kind === 'lever') { const d = await get(`https://api.lever.co/v0/postings/${slug}?mode=json`); return d.map((j) => ({ t: j.text, u: j.hostedUrl })); }
+  if (kind === 'ashby') { const d = await get(`https://api.ashbyhq.com/posting-api/job-board/${slug}`); return d.jobs.map((j) => ({ t: j.title, u: j.jobUrl })); }
+  if (kind === 'workable') { const d = await get(`https://apply.workable.com/api/v1/widget/accounts/${slug}`); return d.jobs.map((j) => ({ t: j.title, u: j.url || j.shortlink })); }
+  if (kind === 'breezy') { const d = await get(`https://${slug}.breezy.hr/json`); return d.map((j) => ({ t: j.name, u: j.url })); }
+  if (kind === 'bamboo') { const d = await get(`https://${slug}.bamboohr.com/careers/list`); return (d.result || []).map((j) => ({ t: j.jobOpeningName, u: `https://${slug}.bamboohr.com/careers/${j.id}` })); }
+  if (kind === 'smartrecruiters') { const d = await get(`https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`); return (d.content || []).map((j) => ({ t: j.name, u: `https://jobs.smartrecruiters.com/${slug}/${j.id}` })); }
+  return [];
+}
+
 // ---- כל חברה נבדקת בפונקציה אחת, כדי שאותו קוד ישרת בדיקה בודדת וריצת לילה ----
 async function checkCompany(browser, company, urls) {
   const found = new Map();
   let curPage = '';
   let seen = 0;
   const notes = [];
+  const atsSeen = new Map();
+  const noteAts = (u) => { const a = atsOf(u || ''); if (a) atsSeen.set(a.kind + ':' + a.slug, a); };
 
   function walk(node, base, depth = 0) {
     if (depth > 6 || !node) return;
@@ -56,6 +84,7 @@ async function checkCompany(browser, company, urls) {
     for (const url of urls.filter(Boolean).slice(0, 3)) {
       curPage = url;
       const page = await ctx.newPage();
+      page.on('request', (rq) => noteAts(rq.url()));
       page.on('response', async (r) => {
         try {
           const ct = r.headers()['content-type'] || '';
@@ -74,8 +103,10 @@ async function checkCompany(browser, company, urls) {
           notes.push(`${url}: חסום (${resp ? resp.status() : '?'})`); await page.close(); continue;
         }
         for (const fr of page.frames()) {
+          noteAts(fr.url());
           const items = await fr.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => ({ t: (a.innerText || a.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(), h: a.href }))).catch(() => []);
           for (const it of items) {
+            noteAts(it.h);
             if (it.t.length > 4 && it.t.length < 140) {
               if (/job|career|position|opening|apply|vacanc|משרה|משרות|קריירה/i.test(it.h + ' ' + it.t)) seen++;
               if (fitOf(it.t) && JOBLINK.test(it.h) && !found.has(it.t)) found.set(it.t, { title: it.t, url: it.h, source: 'דפדפן (דף)', fit: fitOf(it.t) });
@@ -92,9 +123,18 @@ async function checkCompany(browser, company, urls) {
   } finally {
     await ctx.close().catch(() => {});
   }
+  let authoritative = false;
+  for (const a of [...atsSeen.values()].slice(0, 3)) {
+    try {
+      const list = await atsJobs(a);
+      authoritative = true; seen += list.length;
+      for (const j of list) if (j.t && fitOf(j.t) && !found.has(j.t)) found.set(j.t, { title: j.t, url: j.u || '', source: a.kind, fit: fitOf(j.t) });
+      notes.push(`${a.kind}/${a.slug}: ${list.length} משרות`);
+    } catch (e) { notes.push(`${a.kind}/${a.slug}: ${String(e.message || e).slice(0, 40)}`); }
+  }
   const seenUrl = new Set();
   const jobs = [...found.values()].filter((j) => { const k = (j.url || '').split('#')[0].split(':title')[0]; if (!/\d/.test(k) || !k) return true; if (seenUrl.has(k)) return false; seenUrl.add(k); return true; }).sort((a, b) => (a.fit === 'strong' ? 0 : 1) - (b.fit === 'strong' ? 0 : 1)).slice(0, 15);
-  return { status: jobs.length ? 'found' : seen >= 3 ? 'none' : 'unread', jobs, seen, note: `${notes.join(' | ')} | נקראו ${seen} פריטי משרה` };
+  return { status: jobs.length ? 'found' : (authoritative || seen >= 3) ? 'none' : 'unread', jobs, seen, note: `${notes.join(' | ')} | נקראו ${seen} פריטי משרה` };
 }
 
 const browser = await chromium.launch();
