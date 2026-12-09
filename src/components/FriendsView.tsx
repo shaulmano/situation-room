@@ -28,6 +28,19 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
     const d = res && res.ok ? await res.json().catch(() => null) : null;
     setJobRes((p) => ({ ...p, [r.id]: d ?? 'err' })); setJobBusy(null);
   }
+  const [br, setBr] = useState<Record<string, { status: string; jobs: { title: string; url: string; source: string }[]; note?: string } | null>>({});
+  async function browserCheck(r: FriendRow) {
+    setBr((p) => ({ ...p, [r.id]: { status: 'running', jobs: [] } }));
+    const res = await fetch('/api/company-jobs/browser', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ company: r.company, companyKey: r.companyKey }) }).catch(() => null);
+    if (!res || !res.ok) { setBr((p) => ({ ...p, [r.id]: { status: 'error', jobs: [], note: 'לא הופעל' } })); return; }
+    for (let i = 0; i < 50; i++) {
+      await new Promise((ok) => setTimeout(ok, 6000));
+      const g = await fetch(`/api/company-jobs/browser?key=${encodeURIComponent(r.companyKey)}&company=${encodeURIComponent(r.company ?? '')}`).then((x) => x.json()).catch(() => null);
+      const row = g?.row;
+      if (row && row.status !== 'running') { setBr((p) => ({ ...p, [r.id]: row })); return; }
+    }
+    setBr((p) => ({ ...p, [r.id]: { status: 'error', jobs: [], note: 'הבדיקה לא הסתיימה תוך 5 דקות' } }));
+  }
   const [confirmId, setConfirmId] = useState<string | null>(null);
   function askHide(r: FriendRow) {
     if (confirmId === r.id) { setConfirmId(null); hide(r); return; }
@@ -140,6 +153,14 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
                       <div className="hx-actt"><b>{d.jobs.length ? `נמצאו ${d.jobs.length} משרות מתאימות ב${r.company}` : `לא נמצאה משרה מתאימה ב${r.company}`}</b></div>
                       {d.jobs.map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer">{j.title}</a> : j.title} <span className="mut">· {j.source}</span></div>)}
                       <small className="mut">{d.checks.map((c) => `${c.name}: ${c.note ?? c.status}`).join(' | ')}</small>
+                      <div className="hx-acts">
+                        <button type="button" className="hx-b main" disabled={br[r.id]?.status === 'running'} title="פותח את דף הקריירה בדפדפן אמיתי על שרת הרצה וקורא את המשרות שהוא מציג. לוקח בערך דקה" onClick={() => browserCheck(r)}>{br[r.id]?.status === 'running' ? 'בודק בדפדפן… (כדקה)' : 'בדיקה בדפדפן'}</button>
+                      </div>
+                      {br[r.id] && br[r.id]!.status !== 'running' && (<div>
+                        <b>{br[r.id]!.status === 'found' ? `הדפדפן מצא ${br[r.id]!.jobs.length} משרות מתאימות` : br[r.id]!.status === 'none' ? 'הדפדפן קרא משרות ואף אחת לא מתאימה' : br[r.id]!.status === 'error' ? 'הבדיקה בדפדפן נכשלה' : 'הדפדפן לא הצליח לקרוא משרות מהדף'}</b>
+                        {br[r.id]!.jobs.map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer">{j.title}</a> : j.title}</div>)}
+                        <small className="mut">{br[r.id]!.note}</small>
+                      </div>)}
                       {!d.jobs.length && <small className="mut">חוסר ממצא אינו הוכחה שאין משרה: דף שנבנה ב-JavaScript או חברה בלי מערכת גיוס ציבורית לא ניתנים לקריאה מכאן.</small>}
                     </>); })()}
                   </div>

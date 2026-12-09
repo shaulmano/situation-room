@@ -1,0 +1,52 @@
+name: Job check in a real browser
+run-name: jobcheck ${{ inputs.company }}
+
+# 9.12.2026. הכפתור "בדיקה בדפדפן": דף קריירה שנבנה ב-JavaScript לא נקרא
+# מפונקציית שרת. כאן Chromium אמיתי פותח אותו וקורא מה שהוא מציג.
+# ורקפלו נפרד מ-cv.yml בכוונה: הקבוצה של cv.yml מתורגת, ובדיקה של דקה
+# היתה מעכבת שם קורות חיים ופוש.
+on:
+  workflow_dispatch:
+    inputs:
+      company_key:
+        required: true
+      company:
+        required: true
+      urls:
+        description: 'space separated candidate URLs'
+        required: false
+
+concurrency:
+  group: situation-room-jobcheck
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Check
+        continue-on-error: true
+        env:
+          COMPANY: ${{ inputs.company }}
+          URLS: ${{ inputs.urls }}
+        run: node tools/job_check.mjs /tmp/jobcheck.json "$COMPANY" $URLS
+      - name: Write the result
+        if: always()
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          KEY: ${{ inputs.company_key }}
+          COMPANY: ${{ inputs.company }}
+        run: python sync/jobcheck_write.py "$KEY" "$COMPANY" /tmp/jobcheck.json
