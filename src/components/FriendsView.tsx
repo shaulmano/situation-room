@@ -129,7 +129,7 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
               <tr key={r.id}>
                 <td><b>{r.name}</b></td>
                 <td title={r.title ?? ''}>{r.title}</td>
-                <td><CompanyLink name={r.company} site={r.website} />{r.job && r.job.status !== 'unread' && r.job.status !== 'error' && (
+                <td><CompanyLink name={r.company} site={r.website} />{r.job && !done && r.job.status !== 'unread' && r.job.status !== 'error' && (
                   <div><small className={r.job.status === 'found' ? '' : 'mut'} title={`בדיקה אוטומטית בלילה. נבדק ${r.job.at ? new Date(r.job.at).toLocaleDateString('he-IL') : ''}`}>{r.job.status === 'found' ? `● ${r.job.n} משרות מתאימות` : 'אין משרה מתאימה'}</small></div>)}</td>
                 <td>{r.sector}</td>
                 <td>

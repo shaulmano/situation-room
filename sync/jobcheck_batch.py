@@ -8,18 +8,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gmail_sync import sql, q
 
 PICK = """
-select c.company_key, c.name, c.careers_url, c.website
-from companies c
-left join company_job_checks j on j.company_key = c.company_key
-where c.company_key in (
-  select coalesce(a.company_key, k.company_key)
+with f as (
+  select coalesce(a.company_key, k.company_key) ck,
+         count(*) filter (where k.contacted_at is null) unsent,
+         count(*) filter (where k.contacted_at is not null) sent
   from contacts k left join company_aliases a on a.alias_key = k.company_key
   where (k.source is null or k.source in ('linkedin_invite','manual') or k.invite_accepted_at is not null)
-    and k.company_key is not null and k.friends_hidden_at is null)
+    and k.company_key is not null and k.friends_hidden_at is null
+  group by 1)
+select c.company_key, c.name, c.careers_url, c.website
+from f join companies c on c.company_key = f.ck
+left join company_job_checks j on j.company_key = c.company_key
+where f.unsent > 0 and f.sent = 0
 order by case when j.checked_at is null then 0 else 1 end,
-  case c.category when 'Cybersecurity' then 0 when 'Cloud Computing and Productivity' then 1
+  case c.category when 'Cybersecurity' then 0 when 'Cloud Computing' then 1 when 'Productivity' then 1
                   when 'AI/ML' then 2 when 'Fintech' then 2 else 3 end,
-  j.checked_at asc nulls first, c.company_key
+  f.unsent desc, j.checked_at asc nulls first, c.company_key
 limit %d
 """
 
