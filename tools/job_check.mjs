@@ -10,10 +10,11 @@ const ROLE = /\b(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tp
 // קישור למשרה: נתיב עם job/position/opening או מערכת גיוס מוכרת. קישור למוצר או לכתבה לא נחשב.
 const JOBLINK = /\/(jobs?|careers?|positions?|openings?|vacanc|apply|o)\/|[?&](gh_jid|lever-source|jobId)=|comeet\.|greenhouse\.|lever\.co|ashbyhq|workable\.|smartrecruiters|breezy|teamtailor|recruitee|bamboohr|myworkdayjobs|jobvite|icims|משרה|משרות/i;
 // ---- סיווג כותרת. שאול 9.12.2026: עדיף רעש מפספוס, אבל לא תחומים זרים ולא כותרות שאינן משרה ----
-const FOREIGN = /\b(marketing|sales|revops|hr|human resources|people|finance|financial|accounting|accountant|legal|counsel|press|newsroom|partner|partners|partnership|partnerships|associate|recruiter|recruiting|talent|customer success|account executive|business development|procurement|security operations|soc analyst)\b|^(view|learn|read|see|explore|about|contact)\b/i;
-const STRONG = /\b(project|program|programme|delivery|release)\s+(manager|management|lead|director|head|leader)\b|\b(manager|director|head|lead|vp)\s+(of\s+)?(project|projects|program|programs|delivery|release|qa|quality|testing)\b|\bQA\s+(manager|director|lead|head|team|group)\b|\bquality assurance\s+(manager|director|lead|head)\b|\b(PMO|TPM)\b|technical program|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|תכנית|איכות|שחרור)|בדיקות תוכנה/i;
-const WEAK = /\b(project|projects|program|programme|delivery|release|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה/i;
-const fitOf = (t) => (FOREIGN.test(t) ? null : STRONG.test(t) ? 'strong' : WEAK.test(t) ? 'maybe' : null);
+const FOREIGN = /\b(marketing|sales|revops|hr|human resources|people|finance|financial|accounting|accountant|legal|counsel|press|newsroom|partner|partners|partnership|partnerships|associate|recruiter|recruiting|talent|customer success|account executive|business development|procurement|security operations|soc analyst|enablement|academic|academy|student|educator|penetration|researcher|architect|intern|internship|engineer|developer|tester|analyst|specialist|expert|coordinator|administrator|designer|writer|scientist)\b|\b(bangalore|bengaluru|india|usa|united states|uk|london|new york|nyc|boston|austin|texas|california|poland|warsaw|ukraine|germany|berlin|singapore|canada|toronto|australia|sydney|brazil|spain|portugal|romania|bulgaria|serbia|mexico|netherlands|amsterdam|dublin|ireland|paris|france)\b|^(view|learn|read|see|explore|about|contact)\b/i;
+const STRONG = /\b(projects?|programs?|programme|delivery|release)\s+(manager|management|lead|director|head|leader)\b|\b(manager|director|head|lead|vp)\s+(of\s+)?(project|projects|program|programs|delivery|release|qa|quality|testing)\b|\bQA\s+(manager|director|lead|head|team|group)\b|\bquality\s+manager\b|\bquality assurance\s+(manager|director|lead|head)\b|\b(PMO|TPM)\b|technical program|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|תכנית|איכות|שחרור)|בדיקות תוכנה/i;
+const WEAK = /\b(project|projects|program|programme|delivery|release|pmo|qa|quality|testing|tpm)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור/i;
+const SENIOR = /\b(manager|lead|leader|director|head|vp|principal)\b|מנהל/i;
+const fitOf = (t) => (FOREIGN.test(t) ? null : STRONG.test(t) ? 'strong' : (WEAK.test(t) && SENIOR.test(t)) ? 'maybe' : null);
 const TITLE_KEYS = ['title', 'jobTitle', 'job_title', 'positionName', 'text', 'name', 'position'];
 
 // ---- כל חברה נבדקת בפונקציה אחת, כדי שאותו קוד ישרת בדיקה בודדת וריצת לילה ----
@@ -91,7 +92,8 @@ async function checkCompany(browser, company, urls) {
   } finally {
     await ctx.close().catch(() => {});
   }
-  const jobs = [...found.values()].sort((a, b) => (a.fit === 'strong' ? 0 : 1) - (b.fit === 'strong' ? 0 : 1)).slice(0, 15);
+  const seenUrl = new Set();
+  const jobs = [...found.values()].filter((j) => { const k = (j.url || '').split('#')[0].split(':title')[0]; if (!/\d/.test(k) || !k) return true; if (seenUrl.has(k)) return false; seenUrl.add(k); return true; }).sort((a, b) => (a.fit === 'strong' ? 0 : 1) - (b.fit === 'strong' ? 0 : 1)).slice(0, 15);
   return { status: jobs.length ? 'found' : seen >= 3 ? 'none' : 'unread', jobs, seen, note: `${notes.join(' | ')} | נקראו ${seen} פריטי משרה` };
 }
 
