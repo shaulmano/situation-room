@@ -40,7 +40,8 @@ def parse_linkedin(text):
         if not m: continue
         lines = [l.strip() for l in block[:m.start()].split("\n") if l.strip()]
         lines = [l for l in lines if not re.match(r"(Your job alert|\d+ new jobs?)", l)]
-        if len(lines) < 3: continue
+        lines = [l for l in lines if not re.match(r"(See all jobs|Unsubscribe|You are receiving|This email)", l)]
+        if len(lines) < 3 or lines[0].lower().startswith(('see all', 'http')): continue
         out.append({"title": lines[0], "company": lines[1], "location": lines[2],
                     "url": "https://www.linkedin.com/jobs/view/" + m.group(1), "source": "LinkedIn (התראה)", "_id": m.group(1)})
     return out
