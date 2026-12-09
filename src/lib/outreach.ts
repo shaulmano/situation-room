@@ -466,6 +466,31 @@ export function inviteMessage(opts: {
 }
 
 /**
+ * 9.12.2026, שאול: ליד "פתח" במסך החברים, כפתור "שלח הודעה" עם נוסח לשליחת קורות חיים למקרה שיש להם משרה.
+ * הנמען כבר חבר, ולכן אין "Thanks for connecting" (זה של מי שאישר זה עתה). טיוטה בלבד: שום דבר לא נשלח בשמו.
+ * מגייס: "אם יש אצלכם משהו פתוח". כל אחד אחר: "אם אתה שומע על משהו". שם החברה נכנס רק כשהוא ידוע.
+ */
+export function friendMessage(opts: { contactName: string; title?: string | null; company?: string | null }): string {
+  const recruiter = isRecruiter(opts.title);
+  const co = (opts.company ?? '').trim();
+  return [
+    `Hi ${firstName(opts.contactName)},`,
+    '',
+    'I hope you are doing well. I am looking for my next role: project, program or release management, or QA leadership, '
+      + 'in enterprise SaaS and cybersecurity. Most recently I was QA Manager, Program Operations at Qmarkets.',
+    '',
+    recruiter
+      ? `If there is an open position${co ? ` at ${co}` : ' on your side'} that could fit, I would be glad to hear about it.`
+      : `If there is an open position${co ? ` at ${co}` : ''} that could fit, or you happen to hear of one, I would appreciate you keeping me in mind.`,
+    '',
+    'I am attaching my CV.',
+    '',
+    'Thanks,',
+    'Shaul',
+  ].join('\n');
+}
+
+/**
  * הערה לבקשת חברות למי שמגייס בחברה (24.11.2026). הנמען הוא איש HR או מגייס.
  * **היא לא מציינת את שם המשרה**: המשרה שהובילה לחברה יכולה להיות Product
  * או כל דבר אחר, והפנייה היא על מה ששאול מחפש, ניהול תוכניות, פרויקטים,

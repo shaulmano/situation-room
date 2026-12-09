@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import CompanyLink from '@/components/CompanyLink';
 import type { FriendRow } from '@/lib/friends';
 import { UNKNOWN_SECTOR } from '@/lib/companyInfo';
+import { friendMessage, cvFileName } from '@/lib/outreach';
 
 const PAGE = 100;
 
@@ -11,6 +12,20 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
   const [role, setRole] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  function openMsg(r: FriendRow) {
+    if (openId === r.id) { setOpenId(null); return; }
+    setText(friendMessage({ contactName: r.name, title: r.title, company: r.company })); setOpenId(r.id); setCopied(false);
+  }
+  async function copy() { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {} }
+  async function markSent(r: FriendRow) {
+    const res = await fetch('/api/contacts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, contacted: true }) }).catch(() => null);
+    if (!res || !res.ok) { alert('לא נשמר. נסה שוב.'); return; }
+    setSent((p) => new Set(p).add(r.id)); setOpenId(null);
+  }
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of rows) m.set(r.sector, (m.get(r.sector) ?? 0) + 1);
@@ -66,18 +81,42 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
       </div>
       <div className="cn-tw">
         <table className="cn-tbl">
-          <colgroup><col style={{ width: '22%' }} /><col style={{ width: '28%' }} /><col style={{ width: '22%' }} /><col style={{ width: '16%' }} /><col style={{ width: '12%' }} /></colgroup>
+          <colgroup><col style={{ width: '20%' }} /><col style={{ width: '26%' }} /><col style={{ width: '18%' }} /><col style={{ width: '14%' }} /><col style={{ width: '22%' }} /></colgroup>
           <thead><tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>תחום</th><th>פרופיל</th></tr></thead>
           <tbody>
-            {shown.slice(0, limit).map((r) => (
+            {shown.slice(0, limit).flatMap((r) => {
+              const done = sent.has(r.id) || !!r.contactedAt;
+              const rows = [(
               <tr key={r.id}>
                 <td><b>{r.name}</b></td>
                 <td title={r.title ?? ''}>{r.title}</td>
                 <td><CompanyLink name={r.company} site={r.website} /></td>
                 <td>{r.sector}</td>
-                <td>{r.url ? <a className="cn-b" href={r.url} target="_blank" rel="noreferrer" title="פותח את הפרופיל בלינקדאין בלשונית חדשה">פתח</a> : <span className="mut">אין</span>}</td>
-              </tr>
-            ))}
+                <td>
+                  <div className="cn-acts">
+                    {r.url ? <a className="cn-b" href={r.url} target="_blank" rel="noreferrer" title="פותח את הפרופיל בלינקדאין בלשונית חדשה">פתח</a> : <span className="mut">אין</span>}
+                    <button type="button" className={'cn-b' + (done ? ' on' : '')} title={done ? 'סימנת ששלחת לו הודעה. אפשר לפתוח את הנוסח שוב' : 'פותח נוסח מוכן לשליחת קורות חיים למקרה שיש להם משרה. שום דבר לא נשלח'} onClick={() => openMsg(r)}>
+                      {done ? '✓ נשלחה' : 'שלח הודעה'}
+                    </button>
+                  </div>
+                </td>
+              </tr>)];
+              if (openId === r.id) rows.push((
+                <tr key={r.id + ':m'}><td colSpan={5}>
+                  <div className="hx-act">
+                    <div className="hx-actt"><b>הודעה ל{r.name}</b><span>טיוטה בלבד. ערוך, העתק, ושלח בלינקדאין</span></div>
+                    <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} dir="ltr" />
+                    <small className="mut">לצרף את הקובץ: <b>{cvFileName()}</b></small>
+                    <div className="hx-acts">
+                      <button type="button" className="hx-b" title="סוגר בלי לשמור שום דבר" onClick={() => setOpenId(null)}>סגור</button>
+                      {r.url && <a className="hx-b" href={r.url} target="_blank" rel="noreferrer" title="פותח את הפרופיל בלינקדאין בלשונית חדשה">פתח פרופיל</a>}
+                      <button type="button" className="hx-b main" title="מעתיק את ההודעה ללוח" onClick={copy}>{copied ? 'הועתק' : 'העתק'}</button>
+                      <button type="button" className="hx-b" title="מסמן שהודעה נשלחה אליו, כדי שלא תשלח פעמיים" onClick={() => markSent(r)}>שלחתי</button>
+                    </div>
+                  </div>
+                </td></tr>));
+              return rows;
+            })}
           </tbody>
         </table>
       </div>
