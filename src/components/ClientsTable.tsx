@@ -248,8 +248,11 @@ function GenericLetter({ j, company }: { j: import('@/lib/clients').ClientJob; c
   const mk = () => referralMessage({ contactName: '', company, jobTitle: j.title, contactTitle: 'Recruiter', jobUrl: j.url,
     applied: !!j.applied, agency: isAgency(company), attached: true, style: j.applied ? 'direct' : undefined }).replace(/^Hi ,/, 'Hi,');
   const [text, setText] = useState('');
+  const [nm, setNm] = useState('');
   const [copied, setCopied] = useState(false);
   const file = cvFileFor(null, j.title);
+  // שם פרטי שנכתב בשדה מחליף את "Hi," בשורה הראשונה, וניתן לשינוי בלי לאבד עריכות אחרות
+  function setName(v: string) { setNm(v); const f = v.trim().split(/\s+/)[0]; setText((t) => t.replace(/^Hi[^\n]*,/, f ? `Hi ${f},` : 'Hi,')); }
   async function copy() { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {} }
   return (
     <>
@@ -257,6 +260,7 @@ function GenericLetter({ j, company }: { j: import('@/lib/clients').ClientJob; c
       {open && (
         <div className="hx-act" style={{ flex: '1 1 100%' }}>
           <div className="hx-actt"><b>מכתב למגייס, בלי נמען</b><span>על המשרה: {j.title}</span></div>
+          <input value={nm} onChange={(e) => setName(e.target.value)} placeholder="שם המגייס, כפי שמופיע בלינקדאין (אופציונלי)" title="מוסיף את השם הפרטי לפתיח של המכתב" />
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} dir="ltr" />
           {file && <small className="mut">לצרף את הקובץ: <b>{file}</b></small>}
           <div className="hx-acts">
