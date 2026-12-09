@@ -65,7 +65,7 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
 }
 
 /** חברות שהבדיקה הלילית מצאה בהן משרה מתאימה, עם כמה חברים יש בהן ועוד לא נשלחה להם הודעה. מוצג בראש מסך החברים ובאריח בדף הבית. */
-export type FoundCompany = { key: string; company: string; jobs: { title: string; url: string; source: string }[]; friends: number; unsent: number; at: string | null };
+export type FoundCompany = { key: string; company: string; jobs: { title: string; url: string; source: string; fit?: string }[]; friends: number; unsent: number; at: string | null };
 export function foundCompanies(rows: FriendRow[], checks: any[]): FoundCompany[] {
   const by = new Map<string, FoundCompany>();
   for (const c of checks) {

@@ -98,7 +98,7 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
           {found.map((f) => (
             <div key={f.key} style={{ margin: '8px 0' }}>
               <b>{f.company}</b> <span className="mut">· {f.unsent} חברים שלא כתבת להם מתוך {f.friends}</span>
-              {f.jobs.slice(0, 3).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title}</div>)}
+              {f.jobs.slice(0, 3).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small></div>)}
               <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button></div>
             </div>
           ))}

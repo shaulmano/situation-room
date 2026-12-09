@@ -9,6 +9,9 @@ const [out, company, ...urls] = process.argv.slice(2);
 const ROLE = /\b(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tpm|operations)\b.{0,40}\b(manager|director|lead|head|leader|vp)\b|\b(manager|director|head|lead|vp)\b.{0,40}\b(project|program|delivery|release|qa|quality|pmo)\b|\bPMO\b|\bTPM\b|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|איכות|משלוח)|בדיקות תוכנה|\bQA\b/i;
 // קישור למשרה: נתיב עם job/position/opening או מערכת גיוס מוכרת. קישור למוצר או לכתבה לא נחשב.
 const JOBLINK = /\/(jobs?|careers?|positions?|openings?|vacanc|apply|o)\/|[?&](gh_jid|lever-source|jobId)=|comeet\.|greenhouse\.|lever\.co|ashbyhq|workable\.|smartrecruiters|breezy|teamtailor|recruitee|bamboohr|myworkdayjobs|jobvite|icims|משרה|משרות/i;
+// "אולי": כל כותרת שיש בה מילה קרובה לתפקידים של שאול, גם בלי מילת בכירות. שאול, 9.12.2026: עדיף רעש מפספוס.
+const LOOSE = /\b(project|projects|program|programs|programme|delivery|release|releases|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation|operations|automation|onboarding|integration)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה|תפעול|QA/i;
+const fitOf = (t) => (ROLE.test(t) ? 'strong' : LOOSE.test(t) ? 'maybe' : null);
 const TITLE_KEYS = ['title', 'jobTitle', 'job_title', 'positionName', 'text', 'name', 'position'];
 
 // ---- כל חברה נבדקת בפונקציה אחת, כדי שאותו קוד ישרת בדיקה בודדת וריצת לילה ----
@@ -29,10 +32,10 @@ async function checkCompany(browser, company, urls) {
           if (!looksJob) continue;
           seen++;
           const t = o[k];
-          if (ROLE.test(t)) {
+          if (fitOf(t)) {
             let link = o.absolute_url || o.hostedUrl || o.applyUrl || o.url || o.jobUrl || o.externalPath || '';
             try { link = new URL(link, base).href; } catch { link = ''; }
-            if (!found.has(t)) found.set(t, { title: t, url: link, source: 'דפדפן (רשת)' });
+            if (!found.has(t)) found.set(t, { title: t, url: link, source: 'דפדפן (רשת)', fit: fitOf(t) });
           }
         }
       }
@@ -68,7 +71,7 @@ async function checkCompany(browser, company, urls) {
           for (const it of items) {
             if (it.t.length > 4 && it.t.length < 140) {
               if (/job|career|position|opening|apply|vacanc|משרה|משרות|קריירה/i.test(it.h + ' ' + it.t)) seen++;
-              if (ROLE.test(it.t) && JOBLINK.test(it.h) && !found.has(it.t)) found.set(it.t, { title: it.t, url: it.h, source: 'דפדפן (דף)' });
+              if (fitOf(it.t) && JOBLINK.test(it.h) && !found.has(it.t)) found.set(it.t, { title: it.t, url: it.h, source: 'דפדפן (דף)', fit: fitOf(it.t) });
             }
           }
         }
@@ -82,7 +85,7 @@ async function checkCompany(browser, company, urls) {
   } finally {
     await ctx.close().catch(() => {});
   }
-  const jobs = [...found.values()].slice(0, 15);
+  const jobs = [...found.values()].sort((a, b) => (a.fit === 'strong' ? 0 : 1) - (b.fit === 'strong' ? 0 : 1)).slice(0, 15);
   return { status: jobs.length ? 'found' : seen >= 3 ? 'none' : 'unread', jobs, seen, note: `${notes.join(' | ')} | נקראו ${seen} פריטי משרה` };
 }
 

@@ -14,7 +14,9 @@ export const maxDuration = 30;
  */
 const ROLE = /\b(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tpm|operations)\b.{0,40}\b(manager|director|lead|head|leader|vp)\b|\b(manager|director|head|lead|vp)\b.{0,40}\b(project|program|delivery|release|qa|quality|pmo)\b|\bPMO\b|\bTPM\b|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|איכות|משלוח)|בדיקות תוכנה|\bQA\b/i;
 
-type Job = { title: string; url: string; source: string };
+type Job = { title: string; url: string; source: string; fit?: 'strong' | 'maybe' };
+const LOOSE = /\b(project|projects|program|programs|programme|delivery|release|releases|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation|operations|automation|onboarding|integration)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה|תפעול/i;
+const fitOf = (t: string): 'strong' | 'maybe' | undefined => (ROLE.test(t) ? 'strong' : LOOSE.test(t) ? 'maybe' : undefined);
 type Check = { name: string; status: 'ok' | 'none' | 'blocked' | 'na'; note?: string };
 
 async function get(url: string, ms = 7000): Promise<Response | null> {
@@ -38,8 +40,8 @@ export async function POST(req: NextRequest) {
   const since = new Date(Date.now() - 45 * 864e5).toISOString();
   const { data: mine } = await sb.from('jobs').select('title, url, source, closed_at, dismissed_at')
     .ilike('company', `%${name.replace(/[%_]/g, '')}%`).gte('first_seen', since).is('closed_at', null).limit(60);
-  const mineRole = ((mine ?? []) as any[]).filter((j) => ROLE.test(j.title ?? ''));
-  mineRole.forEach((j) => add({ title: j.title, url: j.url ?? '', source: `סריקה (${j.source})` }));
+  const mineRole = ((mine ?? []) as any[]).filter((j) => !!fitOf(j.title ?? ''));
+  mineRole.forEach((j) => add({ title: j.title, url: j.url ?? '', source: `סריקה (${j.source})`, fit: fitOf(j.title) }));
   checks.push({ name: 'מה שהסורקים מצאו', status: mineRole.length ? 'ok' : 'none', note: `${(mine ?? []).length} משרות פתוחות בחברה, ${mineRole.length} מתאימות` });
 
   // נתוני החברה במאגר
@@ -61,9 +63,9 @@ export async function POST(req: NextRequest) {
       let found = 0;
       for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
         const text = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        if (text.length > 4 && text.length < 120 && ROLE.test(text) && /\/(jobs?|careers?|positions?|openings?|apply)\/|comeet\.|greenhouse\.|lever\.co|ashbyhq|workable\.|smartrecruiters|משרה/i.test(m[1])) {
+        if (text.length > 4 && text.length < 120 && !!fitOf(text) && /\/(jobs?|careers?|positions?|openings?|apply)\/|comeet\.|greenhouse\.|lever\.co|ashbyhq|workable\.|smartrecruiters|משרה/i.test(m[1])) {
           let href = m[1]; try { href = new URL(href, r.url).href; } catch {}
-          add({ title: text, url: href, source: 'דף הקריירה' }); found++;
+          add({ title: text, url: href, source: 'דף הקריירה', fit: fitOf(text) }); found++;
         }
       }
       const spa = html.length < 15000 || /id=["']__next["']|id=["']root["']|<noscript/i.test(html) && found === 0;
@@ -107,7 +109,7 @@ export async function POST(req: NextRequest) {
     let hit = 0;
     for (const p of list) {
       const title = p.text ?? p.title ?? '';
-      if (ROLE.test(title)) { add({ title, url: p.hostedUrl ?? p.absolute_url ?? p.jobUrl ?? '', source: bd.kind + tag }); hit++; }
+      if (fitOf(title)) { add({ title, url: p.hostedUrl ?? p.absolute_url ?? p.jobUrl ?? '', source: bd.kind + tag, fit: fitOf(title) }); hit++; }
     }
     checks.push({ name: `${bd.kind}: ${bd.slug}${tag}`, status: hit ? 'ok' : 'none', note: `${list.length} משרות פתוחות בלוח, ${hit} מתאימות` });
   }
