@@ -9,9 +9,11 @@ const [out, company, ...urls] = process.argv.slice(2);
 const ROLE = /\b(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tpm|operations)\b.{0,40}\b(manager|director|lead|head|leader|vp)\b|\b(manager|director|head|lead|vp)\b.{0,40}\b(project|program|delivery|release|qa|quality|pmo)\b|\bPMO\b|\bTPM\b|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|איכות|משלוח)|בדיקות תוכנה|\bQA\b/i;
 // קישור למשרה: נתיב עם job/position/opening או מערכת גיוס מוכרת. קישור למוצר או לכתבה לא נחשב.
 const JOBLINK = /\/(jobs?|careers?|positions?|openings?|vacanc|apply|o)\/|[?&](gh_jid|lever-source|jobId)=|comeet\.|greenhouse\.|lever\.co|ashbyhq|workable\.|smartrecruiters|breezy|teamtailor|recruitee|bamboohr|myworkdayjobs|jobvite|icims|משרה|משרות/i;
-// "אולי": כל כותרת שיש בה מילה קרובה לתפקידים של שאול, גם בלי מילת בכירות. שאול, 9.12.2026: עדיף רעש מפספוס.
-const LOOSE = /\b(project|projects|program|programs|programme|delivery|release|releases|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation|operations|automation|onboarding|integration)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה|תפעול|QA/i;
-const fitOf = (t) => (ROLE.test(t) ? 'strong' : LOOSE.test(t) ? 'maybe' : null);
+// ---- סיווג כותרת. שאול 9.12.2026: עדיף רעש מפספוס, אבל לא תחומים זרים ולא כותרות שאינן משרה ----
+const FOREIGN = /\b(marketing|sales|revops|hr|human resources|people|finance|financial|accounting|accountant|legal|counsel|press|newsroom|partner|partners|partnership|partnerships|associate|recruiter|recruiting|talent|customer success|account executive|business development|procurement|security operations|soc analyst)\b|^(view|learn|read|see|explore|about|contact)\b/i;
+const STRONG = /\b(project|program|programme|delivery|release)\s+(manager|management|lead|director|head|leader)\b|\b(manager|director|head|lead|vp)\s+(of\s+)?(project|projects|program|programs|delivery|release|qa|quality|testing)\b|\bQA\s+(manager|director|lead|head|team|group)\b|\bquality assurance\s+(manager|director|lead|head)\b|\b(PMO|TPM)\b|technical program|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|תכנית|איכות|שחרור)|בדיקות תוכנה/i;
+const WEAK = /\b(project|projects|program|programme|delivery|release|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה/i;
+const fitOf = (t) => (FOREIGN.test(t) ? null : STRONG.test(t) ? 'strong' : WEAK.test(t) ? 'maybe' : null);
 const TITLE_KEYS = ['title', 'jobTitle', 'job_title', 'positionName', 'text', 'name', 'position'];
 
 // ---- כל חברה נבדקת בפונקציה אחת, כדי שאותו קוד ישרת בדיקה בודדת וריצת לילה ----

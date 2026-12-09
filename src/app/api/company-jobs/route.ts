@@ -15,8 +15,11 @@ export const maxDuration = 30;
 const ROLE = /\b(project|program|delivery|release|pmo|qa|quality|test(?:ing)?|tpm|operations)\b.{0,40}\b(manager|director|lead|head|leader|vp)\b|\b(manager|director|head|lead|vp)\b.{0,40}\b(project|program|delivery|release|qa|quality|pmo)\b|\bPMO\b|\bTPM\b|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|איכות|משלוח)|בדיקות תוכנה|\bQA\b/i;
 
 type Job = { title: string; url: string; source: string; fit?: 'strong' | 'maybe' };
-const LOOSE = /\b(project|projects|program|programs|programme|delivery|release|releases|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation|operations|automation|onboarding|integration)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה|תפעול/i;
-const fitOf = (t: string): 'strong' | 'maybe' | undefined => (ROLE.test(t) ? 'strong' : LOOSE.test(t) ? 'maybe' : undefined);
+// ---- סיווג כותרת. שאול 9.12.2026: עדיף רעש מפספוס, אבל לא תחומים זרים ולא כותרות שאינן משרה ----
+const FOREIGN = /\b(marketing|sales|revops|hr|human resources|people|finance|financial|accounting|accountant|legal|counsel|press|newsroom|partner|partners|partnership|partnerships|associate|recruiter|recruiting|talent|customer success|account executive|business development|procurement|security operations|soc analyst)\b|^(view|learn|read|see|explore|about|contact)\b/i;
+const STRONG = /\b(project|program|programme|delivery|release)\s+(manager|management|lead|director|head|leader)\b|\b(manager|director|head|lead|vp)\s+(of\s+)?(project|projects|program|programs|delivery|release|qa|quality|testing)\b|\bQA\s+(manager|director|lead|head|team|group)\b|\bquality assurance\s+(manager|director|lead|head)\b|\b(PMO|TPM)\b|technical program|מנהל[ת]?\s.{0,20}(פרויקט|תוכנית|תכנית|איכות|שחרור)|בדיקות תוכנה/i;
+const WEAK = /\b(project|projects|program|programme|delivery|release|pmo|qa|quality|test|testing|tester|tpm|scrum|agile|transformation|implementation)\b|פרויקט|תוכנית|תכנית|איכות|בדיקות|שחרור|הטמעה/i;
+const fitOf = (t: string): 'strong' | 'maybe' | undefined => (FOREIGN.test(t) ? undefined : STRONG.test(t) ? 'strong' : WEAK.test(t) ? 'maybe' : undefined);
 type Check = { name: string; status: 'ok' | 'none' | 'blocked' | 'na'; note?: string };
 
 async function get(url: string, ms = 7000): Promise<Response | null> {
