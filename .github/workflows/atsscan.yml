@@ -1,0 +1,34 @@
+name: ATS sweep
+run-name: ats sweep
+
+# 9.12.2026. קריאה ישירה של ה-API הציבורי של לוחות הגיוס (Greenhouse, Lever, Ashby, Workable) לכל חברות החברים.
+# בלי דפדפן, ולכן מהירה וזולה: רשימה שלמה, ו"אין משרה" כאן הוא תשובה אמיתית.
+# 21:00 UTC, חצי שעה לפני בדיקת הדפדפן, כדי שהיא תדלג על מה שכבר ידוע ותעבוד על השאר.
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'how many companies to look up per run'
+        required: false
+        default: '400'
+
+concurrency:
+  group: situation-room-atsscan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Sweep
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: python sync/ats_scan.py "${{ inputs.limit || '400' }}"
