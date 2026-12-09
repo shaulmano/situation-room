@@ -19,8 +19,7 @@ with f as (
 select c.company_key, c.name, c.careers_url, c.website
 from f join companies c on c.company_key = f.ck
 left join company_job_checks j on j.company_key = c.company_key
-left join company_ats t on t.company_key = c.company_key
-where t.company_key is null and f.unsent > 0 and f.sent = 0 and j.dismissed_at is null
+where f.unsent > 0 and f.sent = 0 and j.dismissed_at is null
 order by case when j.checked_at is null then 0 else 1 end,
   case c.category when 'Cybersecurity' then 0 when 'Cloud Computing' then 1 when 'Productivity' then 1
                   when 'AI/ML' then 2 when 'Fintech' then 2 else 3 end,
