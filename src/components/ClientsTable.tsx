@@ -242,6 +242,33 @@ function Editor({ c }: { c: Client }) {
 }
 
 /** הפעולה של "הצעד הבא": ההודעה מוכנה, ורק אחרי "שלחתי" השלב מתקדם. */
+/** 9.12.2026, שאול: במשרות בלי מכרים, כפתור להעתקת מכתב כמו אצל מכרים, כדי לפנות למגייס אישית. אין שם נמען, ולכן "Hi," בלבד. טיוטה: שום דבר לא נשלח ולא נשמר. */
+function GenericLetter({ j, company }: { j: import('@/lib/clients').ClientJob; company: string }) {
+  const [open, setOpen] = useState(false);
+  const mk = () => referralMessage({ contactName: '', company, jobTitle: j.title, contactTitle: 'Recruiter', jobUrl: j.url,
+    applied: !!j.applied, agency: isAgency(company), attached: true, style: j.applied ? 'direct' : undefined }).replace(/^Hi ,/, 'Hi,');
+  const [text, setText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const file = cvFileFor(null, j.title);
+  async function copy() { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {} }
+  return (
+    <>
+      <button className="hx-b" title="פותח מכתב מוכן עם קורות חיים, בלי שם נמען, להעתקה ושליחה אישית למגייס" onClick={() => { if (!open) setText(mk()); setOpen(!open); }}>{open ? 'סגור מכתב' : 'העתק מכתב'}</button>
+      {open && (
+        <div className="hx-act" style={{ flex: '1 1 100%' }}>
+          <div className="hx-actt"><b>מכתב למגייס, בלי נמען</b><span>על המשרה: {j.title}</span></div>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} dir="ltr" />
+          {file && <small className="mut">לצרף את הקובץ: <b>{file}</b></small>}
+          <div className="hx-acts">
+            <button className="hx-b" title="סוגר בלי לשמור שום דבר" onClick={() => setOpen(false)}>סגור</button>
+            <button className="hx-b main" title="מעתיק את המכתב ללוח. אחרי ההדבקה צרף את הקובץ" onClick={copy}>{copied ? 'הועתק' : 'העתק'}</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** הודעת פרימיום למפרסמת המודעה, שני נוסחים לבחירה. טיוטה בלבד, שום דבר לא נשלח ולא נשמר. */
 function PosterInMail({ j }: { j: import('@/lib/clients').ClientJob }) {
   const [open, setOpen] = useState(false);
@@ -465,6 +492,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
                 {j.url && <a className="hx-b" title="פותח את המודעה בלשונית חדשה" href={j.url} target="_blank" rel="noreferrer">פתח משרה</a>}
                 <StepButtons j={j} friends={cs[0] ? friendsOf(cs[0]) : []} />
                 {j.applied && <FollowUp j={j} who={cs.find((c) => c.status === 'friend') ?? cs[0]} />}
+                {!cs.some((c) => c.status === 'friend') && !j.closed && <GenericLetter j={j} company={f.company} />}
               </div>
             </div>
             {j.posterName && !cs.some((c) => c.name && c.name.toLowerCase() === j.posterName!.toLowerCase()) && (
