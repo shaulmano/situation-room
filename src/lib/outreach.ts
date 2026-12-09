@@ -456,12 +456,7 @@ export function inviteMessage(opts: {
         + 'management, or QA leadership. If you happen to hear of something '
         + 'that fits, I would appreciate you keeping me in mind.',
     '',
-    // 2.12.2026, שאול אישר: הצעה לליווי חלקי, רק במכתב הזה. בהודעות על משרה
-    // מסוימת היא לא נכנסת, כי שם "גם חלקי" מחליש את הבקשה למשרה המלאה.
-    "Alongside a full-time role, I'm also available now for a part-time "
-      + 'engagement, one or two days a week, leading QA, release or delivery '
-      + 'for your team.',
-    '',
+    // 9.12.2026, שאול: ההצעה לליווי חלקי (שנוספה ב-2.12) הוסרה גם מהמכתב הזה.
     'My CV is attached either way.',
     '',
     'Thanks,',

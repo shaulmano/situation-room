@@ -65,10 +65,33 @@ export default function JobContacts(
 ) {
   const [rows, setRows] = useState(contacts);
   const [showAll, setShowAll] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const router = useRouter();
   if (rows.length === 0) return null;
 
   function patch(id: string, fields: Partial<WarmContact>) {
     setRows((prev) => prev.map((p) => (p.id === id ? { ...p, ...fields } : p)));
+  }
+
+
+  // 9.12.2026, שאול: פנה לשניים מתוך שלושה בחברה, ועל השלישי אין מה לעשות. כפתור אחד שמוותר על כל מי שעוד לא פנית אליו,
+  // במקום לוותר על כל אחד לחוד. הוויתור חל על איש הקשר, כמו "מוותר" הרגיל.
+  async function finishAll() {
+    const ids = rows.filter((c) => !c.skipped_at && !c.contacted_at).map((c) => c.id);
+    if (!ids.length) return;
+    setFinishing(true);
+    const res = await Promise.all(ids.map((id) =>
+      fetch('/api/contacts', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, skipped: true }),
+      }).then((r) => r.ok).catch(() => false)));
+    setFinishing(false);
+    const done = ids.filter((_, i) => res[i]);
+    const now = new Date().toISOString();
+    setRows((prev) => prev.map((p) => (done.includes(p.id) ? { ...p, skipped_at: now } : p)));
+    if (done.length !== ids.length) { alert('חלק מהוויתורים לא נשמרו. נסה שוב.'); return; }
+    router.refresh();
   }
 
   // 14.11.2026. שאול מול SQLink עם עשרה אנשי קשר: "אם כן מה אני אמור
@@ -152,6 +175,15 @@ export default function JobContacts(
           באותה חברה... איש קשר שעובד שם והוא לא חבר, ואז לבקש חברות".
           קישור לחיפוש של לינקדאין ולא רשימה שנגרדה: הכלל שלו עצמו הוא
           שקשרים מדרגה שנייה לא נגרדים, רק מקשרים לחיפוש. */}
+      {waiting > 0 && (
+        <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--hair)', display: 'flex', flexWrap: 'nowrap', gap: 6 }}>
+          <button type="button" style={{ ...button, flex: '1 1 0', minHeight: 36 }} disabled={finishing}
+            title={`סוגר את המשרה הזאת מבחינתך: מוותר על ${waiting === 1 ? 'המכר שנשאר' : 'כל ' + waiting + ' המכרים שנשארו'} שעוד לא פנית אליהם. אפשר להחזיר אותם אחר כך`}
+            onClick={finishAll}>
+            {finishing ? 'שומר…' : 'סיימתי'}
+          </button>
+        </div>
+      )}
       {peopleAtCompanyHref(job.company, job.title) && (
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--hair)' }}>
           <a
