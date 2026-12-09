@@ -276,9 +276,13 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   const job = forJob ?? c.jobs.find((j) => !j.applied && !j.closed) ?? c.jobs.find((j) => !j.closed);
   const request = c.status === 'none';
   const [style, setStyle] = useState<'direct' | 'standard' | undefined>(undefined);
+  // 9.12.2026, שאול: היא אישרה אותי היום והגשתי למשרה לפני 10 ימים, ואין הגיון לשלוח לה היום תזכורת על המשרה.
+  // מי שאישר חברות לאחרונה ומשרתו כבר הוגשה מקבל כברירת מחדל את ההודעה שאחרי האישור. הנוסח על המשרה נשאר לבחירה.
+  const acceptedRecent = !request && !!c.acceptedAt && Date.now() - Date.parse(c.acceptedAt) < 30 * 864e5;
+  const [accepted, setAccepted] = useState(acceptedRecent && !!job?.applied);
   const initial = request
     ? (style === 'direct' && job ? connectNoteApplied(job.title, c.company, job.url) : connectNote(null, c.company))
-    : !job
+    : !job || accepted
     ? inviteMessage({ contactName: c.name, title: c.title })
     : job
     ? referralMessage({ contactName: c.name, company: c.company ?? '', jobTitle: job.title, contactTitle: c.title,
@@ -290,8 +294,9 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   const file = cvFileFor(null, job?.title ?? null);
   // שני נוסחים לבחירה כשהמשרה הוגשה (29.11.2026, שאול). הבחירה מחליפה את הטקסט, ועריכה ידנית נמחקת.
   const pickable = !!job && (request || !isAgency(c.company));
-  const curStyle = style ?? (!request && job?.applied && isRecruiter(c.title) ? 'direct' : 'standard');
+  const curStyle = accepted ? 'accepted' : style ?? (!request && job?.applied && isRecruiter(c.title) ? 'direct' : 'standard');
   function pick(s: 'direct' | 'standard') {
+    setAccepted(false);
     setStyle(s);
     if (request) { setText(s === 'direct' ? connectNoteApplied(job!.title, c.company, job!.url) : connectNote(null, c.company)); return; }
     setText(referralMessage({ contactName: c.name, company: c.company ?? '', jobTitle: job!.title, contactTitle: c.title,
@@ -321,7 +326,7 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
     } else {
       res = await fetch('/api/contacts', { method: 'PATCH', headers: { 'content-type': 'application/json' },
         body: JSON.stringify(kind === 'sent'
-          ? { id: c.id.slice(2), contacted: true, jobId: job?.id }
+          ? { id: c.id.slice(2), contacted: true, jobId: accepted ? undefined : job?.id }
           : { id: c.id.slice(2), skipped: true }) }).catch(() => null);
     }
     setBusy(false);
@@ -331,13 +336,14 @@ function ActionPanel({ c, onDone, forJob }: { c: Client; onDone: () => void; for
   return (
     <div className="hx-act">
       <div className="hx-actt">
-        <b>{request ? 'בקשת חברות עם הערה' : job ? 'הודעה עם קורות חיים' : 'הודעת היכרות, בלי משרה'}</b>
-        {job && <span>על המשרה: {job.title}</span>}
+        <b>{request ? 'בקשת חברות עם הערה' : accepted ? 'הודעה אחרי אישור חברות' : job ? 'הודעה עם קורות חיים' : 'הודעת היכרות, בלי משרה'}</b>
+        {job && !accepted && <span>על המשרה: {job.title}</span>}
       </div>
       {pickable && (
         <div className="hx-acts">
           <button className={`hx-b${curStyle === 'direct' ? ' main' : ''}`} title="הגשתי דרך האתר ואני מצרף קורות חיים אישית. מתאים למגייסת או HR, וגם להערה בבקשת חברות" onClick={() => pick('direct')}>נוסח: הגשתי דרך האתר</button>
           <button className={`hx-b${curStyle === 'standard' ? ' main' : ''}`} title="הנוסח הרגיל: מצרף קורות חיים ומבקש להעביר פנימית, או להסתכל אם זה מגייס" onClick={() => pick('standard')}>נוסח: רגיל</button>
+          {acceptedRecent && <button className={`hx-b${accepted ? ' main' : ''}`} title="תודה על אישור החברות, הצגה קצרה ובקשה לשמור אותך בראש. בלי להזכיר את המשרה" onClick={() => { setAccepted(true); setText(inviteMessage({ contactName: c.name, title: c.title })); }}>נוסח: אחרי אישור חברות</button>}
         </div>
       )}
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={request ? 4 : 9} dir="ltr" />
