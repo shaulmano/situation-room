@@ -41,13 +41,15 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
   const rmax = Math.max(1, ...roles.map(([, n]) => n));
   const known = rows.filter((r) => r.sector !== UNKNOWN_SECTOR).length;
   const term = q.trim().toLowerCase();
+  // 9.12.2026, שאול: מי שעוד לא נשלחה אליו הודעה קודם. הסדר נקבע לפי מה ששמור במסד בלבד, כדי ששורה לא תקפוץ ברגע הסימון.
   const shown = rows.filter((r) => (!sector || r.sector === sector) && (!role || r.role === role)
-    && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term)));
+    && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term)))
+    .sort((a, b) => Number(!!a.contactedAt) - Number(!!b.contactedAt));
   return (
     <>
       <p className="sub">
         התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
-        התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. הרשימה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
+        התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. קודם מי שעוד לא נשלחה אליו הודעה, ובתוך כל קבוצה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
       </p>
       <h2 style={{ margin: '12px 0 0' }}>לפי תפקיד</h2>
       <div className="fr-chart" role="list">
@@ -80,8 +82,8 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
         </span>
       </div>
       <div className="cn-tw">
-        <table className="cn-tbl">
-          <colgroup><col style={{ width: '20%' }} /><col style={{ width: '26%' }} /><col style={{ width: '18%' }} /><col style={{ width: '14%' }} /><col style={{ width: '22%' }} /></colgroup>
+        <table className="cn-tbl fr-tbl">
+          <colgroup><col style={{ width: '17%' }} /><col style={{ width: '27%' }} /><col style={{ width: '16%' }} /><col style={{ width: '13%' }} /><col style={{ width: '27%' }} /></colgroup>
           <thead><tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>תחום</th><th>פרופיל</th></tr></thead>
           <tbody>
             {shown.slice(0, limit).flatMap((r) => {

@@ -749,3 +749,6 @@ a.dup-title{text-decoration:underline;text-underline-offset:2px}
 .fr-n{font-weight:700;font-size:.9rem;text-align:left}
 .fr-find{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
 .fr-find input{flex:1 1 220px;width:auto}
+
+.fr-tbl th,.fr-tbl td{padding-inline:20px}
+.fr-tbl .cn-acts{gap:10px;justify-content:flex-start}
