@@ -15,6 +15,19 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [copied, setCopied] = useState(false);
+  type JobRes = { jobs: { title: string; url: string; source: string }[]; checks: { name: string; status: string; note?: string }[] };
+  const [jobOpen, setJobOpen] = useState<string | null>(null);
+  const [jobBusy, setJobBusy] = useState<string | null>(null);
+  const [jobRes, setJobRes] = useState<Record<string, JobRes | 'err'>>({});
+  async function checkJob(r: FriendRow) {
+    if (jobOpen === r.id) { setJobOpen(null); return; }
+    setJobOpen(r.id);
+    if (jobRes[r.id]) return;
+    setJobBusy(r.id);
+    const res = await fetch('/api/company-jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ company: r.company, companyKey: r.companyKey }) }).catch(() => null);
+    const d = res && res.ok ? await res.json().catch(() => null) : null;
+    setJobRes((p) => ({ ...p, [r.id]: d ?? 'err' })); setJobBusy(null);
+  }
   const [sent, setSent] = useState<Set<string>>(new Set());
   function openMsg(r: FriendRow) {
     if (openId === r.id) { setOpenId(null); return; }
@@ -100,9 +113,25 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
                     <button type="button" className={'cn-b' + (done ? ' on' : '')} title={done ? 'סימנת ששלחת לו הודעה. אפשר לפתוח את הנוסח שוב' : 'פותח נוסח מוכן לשליחת קורות חיים למקרה שיש להם משרה. שום דבר לא נשלח'} onClick={() => openMsg(r)}>
                       {done ? '✓ נשלחה' : 'שלח הודעה'}
                     </button>
+                    <button type="button" className={'cn-b' + (jobOpen === r.id ? ' on' : '')} title="בודק עכשיו אם יש בחברה משרה מתאימה: במסד שלנו, בדף הקריירה שלהם ובמערכות גיוס ציבוריות. גוגל לא נבדק" onClick={() => checkJob(r)}>
+                      {jobBusy === r.id ? 'בודק…' : 'בדוק משרה'}
+                    </button>
                   </div>
                 </td>
               </tr>)];
+              if (jobOpen === r.id) rows.push((
+                <tr key={r.id + ':j'}><td colSpan={5}>
+                  <div className="hx-act">
+                    {jobBusy === r.id && <span className="mut">בודק את {r.company}…</span>}
+                    {jobRes[r.id] === 'err' && <span>הבדיקה נכשלה. נסה שוב.</span>}
+                    {jobRes[r.id] && jobRes[r.id] !== 'err' && (() => { const d = jobRes[r.id] as JobRes; return (<>
+                      <div className="hx-actt"><b>{d.jobs.length ? `נמצאו ${d.jobs.length} משרות מתאימות ב${r.company}` : `לא נמצאה משרה מתאימה ב${r.company}`}</b></div>
+                      {d.jobs.map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer">{j.title}</a> : j.title} <span className="mut">· {j.source}</span></div>)}
+                      <small className="mut">{d.checks.map((c) => `${c.name}: ${c.note ?? c.status}`).join(' | ')}</small>
+                      {!d.jobs.length && <small className="mut">חוסר ממצא אינו הוכחה שאין משרה: דף שנבנה ב-JavaScript או חברה בלי מערכת גיוס ציבורית לא ניתנים לקריאה מכאן.</small>}
+                    </>); })()}
+                  </div>
+                </td></tr>));
               if (openId === r.id) rows.push((
                 <tr key={r.id + ':m'}><td colSpan={5}>
                   <div className="hx-act">
