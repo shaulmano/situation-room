@@ -72,22 +72,44 @@ export async function POST(req: NextRequest) {
     }
   } else checks.push({ name: 'דף הקריירה', status: 'na', note: 'אין כתובת דף קריירה במאגר' });
 
+  // ניחוש לוח לפי שם החברה והדומיין, כשלא נמצא לוח אחר. Greenhouse מאומת לפי שם הלוח, Lever ו-Ashby מסומנים כניחוש.
+  const guessed = new Set<string>();
+  if (!boards.length) {
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const slugs = new Set<string>([norm(name), norm(name.replace(/\b(ltd|inc|ai|technologies|labs|group)\b/gi, ''))]);
+    try { if (c.website) slugs.add(norm(new URL(/^https?:/.test(c.website) ? c.website : 'https://' + c.website).hostname.replace(/^www\./, '').split('.')[0])); } catch {}
+    for (const sl of [...slugs].filter((x) => x.length > 2).slice(0, 3)) {
+      for (const kind of ['greenhouse', 'lever', 'ashby'] as const) { boards.push({ kind, slug: sl }); guessed.add(kind + sl); }
+    }
+  }
+
   // 2. מערכות גיוס ציבוריות
   const seen = new Set<string>();
-  for (const bd of boards.filter((x) => !seen.has(x.kind + x.slug) && seen.add(x.kind + x.slug)).slice(0, 4)) {
+  for (const bd of boards.filter((x) => !seen.has(x.kind + x.slug) && seen.add(x.kind + x.slug)).slice(0, 9)) {
     const url = bd.kind === 'lever' ? `https://api.lever.co/v0/postings/${bd.slug}?mode=json`
       : bd.kind === 'greenhouse' ? `https://boards-api.greenhouse.io/v1/boards/${bd.slug}/jobs`
       : `https://api.ashbyhq.com/posting-api/job-board/${bd.slug}`;
     const r = await get(url);
+    if (guessed.has(bd.kind + bd.slug) && (!r || !r.ok)) continue;
     if (!r || !r.ok) { checks.push({ name: `${bd.kind}: ${bd.slug}`, status: 'blocked', note: r ? `נענה ${r.status}` : 'לא ענה' }); continue; }
     const d: any = await r.json().catch(() => null);
     const list: any[] = bd.kind === 'lever' ? (Array.isArray(d) ? d : []) : bd.kind === 'greenhouse' ? (d?.jobs ?? []) : (d?.jobs ?? []);
+    if (guessed.has(bd.kind + bd.slug)) {
+      if (!list.length) continue;
+      if (bd.kind === 'greenhouse') {
+        const meta: any = await (await get(`https://boards-api.greenhouse.io/v1/boards/${bd.slug}`))?.json().catch(() => null);
+        const bn = String(meta?.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const cn = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!bn || !(bn.includes(cn) || cn.includes(bn))) continue;
+      }
+    }
+    const tag = guessed.has(bd.kind + bd.slug) && bd.kind !== 'greenhouse' ? ' (ניחוש לפי שם, לוודא)' : '';
     let hit = 0;
     for (const p of list) {
       const title = p.text ?? p.title ?? '';
-      if (ROLE.test(title)) { add({ title, url: p.hostedUrl ?? p.absolute_url ?? p.jobUrl ?? '', source: bd.kind }); hit++; }
+      if (ROLE.test(title)) { add({ title, url: p.hostedUrl ?? p.absolute_url ?? p.jobUrl ?? '', source: bd.kind + tag }); hit++; }
     }
-    checks.push({ name: `${bd.kind}: ${bd.slug}`, status: hit ? 'ok' : 'none', note: `${list.length} משרות פתוחות בלוח, ${hit} מתאימות` });
+    checks.push({ name: `${bd.kind}: ${bd.slug}${tag}`, status: hit ? 'ok' : 'none', note: `${list.length} משרות פתוחות בלוח, ${hit} מתאימות` });
   }
   return NextResponse.json({ jobs: jobs.slice(0, 15), checks });
 }
