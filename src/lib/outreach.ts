@@ -440,11 +440,13 @@ export function inviteMessage(opts: {
     '',
     'Thanks for connecting.',
     '',
-    'A short introduction: I am a Program / QA leader with 15+ years in '
-      + 'high-tech. I run project, program and release delivery in enterprise '
-      + 'SaaS, most recently at Qmarkets, across 3+ product lines and a live '
-      + 'portfolio of 70-120 enterprise customers. Quality leadership is the '
-      + 'other half of my background.',
+    // 9.12.2026, שאול: ההצגה מתואמת לקורות החיים החדשים. בלי שנות ניסיון, ועם התפקיד כפי שהוא שם:
+    // QA Manager, Program Operations ב-Qmarkets.
+    'A short introduction: I am a QA and delivery leader in enterprise SaaS '
+      + 'and cybersecurity. Most recently I was QA Manager, Program Operations '
+      + 'at Qmarkets, owning delivery across 3+ product lines and a live '
+      + 'portfolio of 70-120 enterprise customers, from quality and releases '
+      + 'through customer implementations.',
     '',
     recruiter
       ? 'I am looking for my next role now: project, program or release '
