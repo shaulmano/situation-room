@@ -28,6 +28,11 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
     const d = res && res.ok ? await res.json().catch(() => null) : null;
     setJobRes((p) => ({ ...p, [r.id]: d ?? 'err' })); setJobBusy(null);
   }
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  function askHide(r: FriendRow) {
+    if (confirmId === r.id) { setConfirmId(null); hide(r); return; }
+    setConfirmId(r.id); setTimeout(() => setConfirmId((c) => (c === r.id ? null : c)), 5000);
+  }
   const [gone, setGone] = useState<Set<string>>(new Set());
   async function hide(r: FriendRow) {
     const res = await fetch('/api/contacts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, friendsHidden: true }) }).catch(() => null);
@@ -122,7 +127,7 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
                     <button type="button" className={'cn-b' + (jobOpen === r.id ? ' on' : '')} title="בודק עכשיו אם יש בחברה משרה מתאימה: במסד שלנו, בדף הקריירה שלהם ובמערכות גיוס ציבוריות. גוגל לא נבדק" onClick={() => checkJob(r)}>
                       {jobBusy === r.id ? 'בודק…' : 'בדוק משרה'}
                     </button>
-                    <button type="button" className="cn-b" aria-label="הסר מהרשימה" title="הסר מהרשימה: הרשומה יוצאת מרשימת החברים (החברות בלינקדאין לא נפגעת)" onClick={() => hide(r)}>✕</button>
+                    <button type="button" className={'cn-b' + (confirmId === r.id ? ' main' : '')} aria-label="הסר מהרשימה" title={confirmId === r.id ? 'לחיצה נוספת תסיר את הרשומה מהרשימה. אחרי 5 שניות הבקשה מתבטלת' : 'הסר מהרשימה: הרשומה יוצאת מרשימת החברים (החברות בלינקדאין לא נפגעת)'} onClick={() => askHide(r)}>{confirmId === r.id ? 'בטוח? הסר' : '✕'}</button>
                   </div>
                 </td>
               </tr>)];
