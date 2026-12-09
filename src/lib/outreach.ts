@@ -442,7 +442,7 @@ export function inviteMessage(opts: {
     '',
     // 9.12.2026, שאול: ההצגה מתואמת לקורות החיים החדשים. בלי שנות ניסיון, ועם התפקיד כפי שהוא שם:
     // QA Manager, Program Operations ב-Qmarkets.
-    'A short introduction: I am a QA and delivery leader in enterprise SaaS '
+    'A short introduction: I am a QA, project management and delivery leader in enterprise SaaS '
       + 'and cybersecurity. Most recently I was QA Manager, Program Operations '
       + 'at Qmarkets, owning delivery across 3+ product lines and a live '
       + 'portfolio of 70-120 enterprise customers, from quality and releases '
@@ -527,7 +527,7 @@ export function connectNote(_title?: string | null, company?: string | null): st
   const co = (company ?? '').trim();
   // 2.12.2026, "תן לי אופטימיזציה": מי שמקבל בקשה מחליט בשנייה. קודם מי אתה ובאיזה ותק, אחר כך הסיבה הקונקרטית
   // (החברה שלו מגייסת), ואז מה מציעים. הפרופיל והחתימה תמיד שלמים, ומקצרים את הסיבה ולא אותם.
-  const who = "Hi, I'm a QA and delivery leader in enterprise SaaS";
+  const who = "Hi, I'm a QA, project management and delivery leader in enterprise SaaS";
   const end = ` Profile: ${MY_PROFILE}. Thanks, Shaul`;
   const variants = [
     co ? `${who} and saw ${co} is hiring. Glad to connect and send my CV.${end}` : '',
