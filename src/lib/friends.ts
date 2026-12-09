@@ -1,0 +1,47 @@
+import { companyKey } from '@/lib/contacts';
+import { loadAliases } from '@/lib/gold';
+import { CATEGORY_SHORT, UNKNOWN_SECTOR } from '@/lib/companyInfo';
+
+/**
+ * 9.12.2026, שאול: קובייה בדף הבית עם מספר החברים בלינקדאין, ובלחיצה כל הרשימה עם פילוח לפי תחום.
+ * "חבר" הוא שורה ב-contacts שאינה פונה נכנסת: ייבוא הקשרים, מי שאישר בקשה (`linkedin_invite`), או סימון ידני.
+ * מי שכתב לשאול בלי להיות חבר (`inbound`) נספר רק אם אישר חברות. הספירה חיה, מחושבת בכל טעינה.
+ * התחום נגזר מהקטגוריה של החברה ברשם. אין לו תחום כשהחברה לא ברשם או שלא ידועה, והוא מסומן "לא ידוע" ולא מנוחש.
+ */
+const FRIEND_OR = 'source.is.null,source.in.(linkedin_invite,manual),invite_accepted_at.not.is.null';
+
+export async function friendsCount(sb: any): Promise<number | null> {
+  const { count, error } = await sb.from('contacts').select('id', { count: 'exact', head: true }).or(FRIEND_OR);
+  return error ? null : (count ?? 0);
+}
+
+export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string };
+
+export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?: string }> {
+  const raw: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('contacts')
+      .select('id, full_name, title, company, company_key, linkedin_url, connected_on, invite_accepted_at')
+      .or(FRIEND_OR).order('id').range(from, from + 999);
+    if (error) return { rows: [], error: error.message };
+    raw.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  const aliases = await loadAliases(sb);
+  const keyOf = (r: any) => { const k = r.company_key || companyKey(r.company); return k ? (aliases.get(k) ?? k) : ''; };
+  const keys = [...new Set(raw.flatMap((r) => [keyOf(r), r.company_key].filter(Boolean) as string[]))];
+  const cat = new Map<string, string>();
+  for (let i = 0; i < keys.length; i += 100) {
+    const { data } = await sb.from('companies').select('company_key, category').in('company_key', keys.slice(i, i + 100));
+    for (const c of (data ?? []) as any[]) if (c.category) cat.set(c.company_key, c.category);
+  }
+  const rows = raw.map((r) => {
+    const c = cat.get(keyOf(r)) ?? cat.get(r.company_key);
+    return {
+      id: r.id, name: r.full_name, title: r.title ?? null, company: r.company ?? null, url: r.linkedin_url ?? null,
+      since: r.invite_accepted_at ?? r.connected_on ?? null,
+      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR,
+    } as FriendRow;
+  }).sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? '')));
+  return { rows };
+}

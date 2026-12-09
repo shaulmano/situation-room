@@ -23,6 +23,7 @@ import { DAILY_TARGET, RECRUITERS_ONLY, bucketOf, eligible, fetchPool, israelDay
 import { loadJobConnect } from '@/lib/jobConnect';
 import { internalApplied } from '@/lib/internalApplied';
 import { goldReadyCount } from '@/lib/goldCount';
+import { friendsCount } from '@/lib/friends';
 import { warmTodayCount } from '@/lib/warmCount';
 import { loadClients, isAcceptedWaiting } from '@/lib/clients';
 
@@ -97,7 +98,7 @@ export default async function Dashboard({
   // כמה פניות רחבות נשארו להיום. ראה src/lib/wideReach.
   // 30.11.2026: הספירה מגיעה מאותה רשימת לקוחות שהמסך מציג (isAcceptedWaiting), ולא משאילתה נפרדת. שאילתה נפרדת ספרה מי שאישר לפני יותר מ-30 יום והמסך לא הראה אותו, והאריח אמר 1 מול מסך ריק.
   // 30.11.2026, שאול: "כל העמודים צריכים להיטען תוך שתי שניות". כל קריאה אל המסד עולה זמן רשת, והן רצו אחת אחרי השנייה. כל מה שלא תלוי באחר רץ עכשיו יחד.
-  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool] = await Promise.all([
+  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool, friendsN] = await Promise.all([
     goldReadyCount(sb),
     warmTodayCount(sb),
     loadClients(sb),
@@ -113,6 +114,7 @@ export default async function Dashboard({
     internalApplied(sb),
     // 1.12.2026: האריח סופר את מי שאפשר באמת לפנות אליו, כמו המסך. המכסה לבדה אמרה 25 מול מאגר ריק.
     fetchPool(sb),
+    friendsCount(sb),
   ]);
   const connectWaiting = connectRes.count;
   const reachEligible = ((reachPool.data ?? []) as unknown as ReachContact[])
@@ -518,6 +520,14 @@ export default async function Dashboard({
           <span>{goldReady === null ? 'חברות שיש בהן מי שאתה מכיר' : goldReady === 0 ? 'אין כרגע משרה עם איש גיוס מאומת' : 'משרות מוכנות לפנייה'}</span>
         </span>
         <span className="rt-n">{goldReady ?? '★'}</span>
+      </Link>
+
+      <Link className="radar-tile" href="/friends">
+        <span className="rt-t">
+          <b>החברים שלי בלינקדאין ←</b>
+          <span title="סופר כל חבר ב-contacts. מתעדכן כשחברות מאושרת ונקלטת, בסריקה היומית של מיילי האישור">פילוח לפי תחום החברה שבה הם עובדים</span>
+        </span>
+        <span className="rt-n">{friendsN ?? '←'}</span>
       </Link>
 
       <Link className="radar-tile" href="/reach">

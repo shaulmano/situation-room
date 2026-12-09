@@ -41,3 +41,13 @@ export function siteInfo(website?: string | null): { href: string; host: string 
   const href = /^https?:\/\//i.test(w) ? w : 'https://' + w;
   try { return { href, host: new URL(href).hostname.replace(/^www\./, '') }; } catch { return null; }
 }
+
+/** שם קצר בעברית לתחום, לגרפים ולשבבים. */
+export const CATEGORY_SHORT: Record<string, string> = {
+  'Cybersecurity': 'סייבר', 'Cloud Computing': 'ענן', 'Productivity': 'תוכנה לארגונים (SaaS)', 'AI/ML': 'AI',
+  'Fintech': 'פינטק', 'AdTech': 'AdTech', 'E-commerce & Retail': 'מסחר אלקטרוני', 'Health': 'בריאות',
+  'Sustainable Technology': 'טכנולוגיה ירוקה', 'Robotics & Automation': 'רובוטיקה ואוטומציה', 'Digital Media': 'מדיה דיגיטלית',
+  'Automotive': 'רכב', 'Aerospace': 'תעופה וחלל', 'IoT': 'IoT', 'Telecommunications': 'תקשורת', 'Gaming': 'משחקים',
+  'Semiconductors': 'שבבים', 'AR/VR': 'AR/VR',
+};
+export const UNKNOWN_SECTOR = 'לא ידוע';

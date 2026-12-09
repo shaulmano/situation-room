@@ -737,3 +737,14 @@ a.dup-title{text-decoration:underline;text-underline-offset:2px}
 .tile-grid .radar-tile b{font-size:1.05rem}
 .tile-grid .radar-tile .rt-t span{font-size:.82rem}
 @media(max-width:480px){.tile-grid{grid-template-columns:1fr 1fr;gap:10px}.tile-grid .radar-tile{padding:12px;min-height:130px}.tile-grid .radar-tile .rt-n{font-size:2rem}.tile-grid .radar-tile b{font-size:.9rem}.tile-grid .radar-tile .rt-t span{font-size:.75rem}}
+
+/* 9.12.2026: מסך "החברים שלי". גרף עמודות אופקי בצבעי הפלטה, בלי צבע חדש. */
+.fr-chart{display:flex;flex-direction:column;gap:6px;margin:10px 0 14px}
+.fr-bar{display:grid;grid-template-columns:minmax(90px,26%) 1fr 44px;align-items:center;gap:8px;width:100%;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer;font:inherit;color:var(--ink);text-align:right}
+.fr-bar.on{border-color:var(--accent);background:var(--accent-soft)}
+.fr-l{font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-t{height:10px;background:var(--hair);border-radius:3px;overflow:hidden;display:block}
+.fr-f{display:block;height:100%;background:var(--sky)}
+.fr-n{font-weight:700;font-size:.9rem;text-align:left}
+.fr-find{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+.fr-find input{flex:1 1 220px;width:auto}

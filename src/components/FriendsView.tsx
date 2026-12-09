@@ -1,0 +1,68 @@
+'use client';
+import { useMemo, useState } from 'react';
+import type { FriendRow } from '@/lib/friends';
+import { UNKNOWN_SECTOR } from '@/lib/companyInfo';
+
+const PAGE = 100;
+
+export default function FriendsView({ rows }: { rows: FriendRow[] }) {
+  const [sector, setSector] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(r.sector, (m.get(r.sector) ?? 0) + 1);
+    // הלא ידוע בסוף, כדי שלא יסתיר את מה שכן ידוע
+    return [...m.entries()].sort((a, b) => (a[0] === UNKNOWN_SECTOR ? 1 : b[0] === UNKNOWN_SECTOR ? -1 : b[1] - a[1]));
+  }, [rows]);
+  const max = Math.max(1, ...counts.map(([, n]) => n));
+  const known = rows.filter((r) => r.sector !== UNKNOWN_SECTOR).length;
+  const term = q.trim().toLowerCase();
+  const shown = rows.filter((r) => (!sector || r.sector === sector)
+    && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term)));
+  return (
+    <>
+      <p className="sub">
+        התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
+        לחיצה על שורה בגרף מסננת את הרשימה. הרשימה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
+      </p>
+      <div className="fr-chart" role="list">
+        {counts.map(([name, n]) => (
+          <button key={name} type="button" role="listitem" className={'fr-bar' + (sector === name ? ' on' : '')}
+            title={`מסנן את הרשימה ל-${name}: ${n} חברים. לחיצה נוספת מבטלת`}
+            onClick={() => { setSector(sector === name ? null : name); setLimit(PAGE); }}>
+            <span className="fr-l">{name}</span>
+            <span className="fr-t"><span className="fr-f" style={{ width: Math.max(2, (n / max) * 100) + '%' }} /></span>
+            <span className="fr-n">{n}</span>
+          </button>
+        ))}
+      </div>
+      <div className="fr-find">
+        <input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="חיפוש לפי שם, חברה או תפקיד" />
+        <span className="mut">
+          {sector ? `תחום: ${sector}. ` : 'כל התחומים. '}מוצגים {Math.min(limit, shown.length)} מתוך {shown.length}.
+        </span>
+      </div>
+      <div className="cn-tw">
+        <table className="cn-tbl">
+          <colgroup><col style={{ width: '22%' }} /><col style={{ width: '28%' }} /><col style={{ width: '22%' }} /><col style={{ width: '16%' }} /><col style={{ width: '12%' }} /></colgroup>
+          <thead><tr><th>שם</th><th>תפקיד</th><th>חברה</th><th>תחום</th><th>פרופיל</th></tr></thead>
+          <tbody>
+            {shown.slice(0, limit).map((r) => (
+              <tr key={r.id}>
+                <td><b>{r.name}</b></td>
+                <td title={r.title ?? ''}>{r.title}</td>
+                <td>{r.company}</td>
+                <td>{r.sector}</td>
+                <td>{r.url ? <a className="cn-b" href={r.url} target="_blank" rel="noreferrer" title="פותח את הפרופיל בלינקדאין בלשונית חדשה">פתח</a> : <span className="mut">אין</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {shown.length > limit && (
+        <div className="hx-acts"><button type="button" className="hx-b" onClick={() => setLimit(limit + PAGE)}>הצג עוד {Math.min(PAGE, shown.length - limit)}</button></div>
+      )}
+    </>
+  );
+}
