@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import MultiFilter, { UNK } from '@/components/MultiFilter';
+import CompanyLink from '@/components/CompanyLink';
 import { categoryBlurb, siteInfo } from '@/lib/companyInfo';
 
 export type ConnectRow = {
@@ -85,7 +86,7 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
                 <td><b>{r.name}</b></td>
                 <td>{kindOf(r)}</td>
                 <td title={r.headline ?? ''}>{r.headline}</td>
-                <td>{r.company}</td>
+                <td><CompanyLink name={r.company} site={r.website} /></td>
                 <td>{(() => { const si = siteInfo(r.website); return si ? <a href={si.href} target="_blank" rel="noreferrer" title={'פותח את אתר הבית של ' + r.company + ' בלשונית חדשה'}>{si.host}</a> : <span className="mut" title="אין כתובת אתר במאגר">אין</span>; })()}</td>
                 <td>{sizeOf(r)}</td>
                 <td title={categoryBlurb(r.category) ?? catOf(r)}>{catOf(r)}{categoryBlurb(r.category) && <small className="mut" style={{ display: 'block' }}>{categoryBlurb(r.category)}</small>}</td>

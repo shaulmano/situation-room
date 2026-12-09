@@ -47,7 +47,7 @@ export type ClientJob = {
 };
 export type Client = {
   id: string; kind: 'contact' | 'gold' | 'prior';
-  name: string; title: string | null; company: string | null; companyKey: string;
+  name: string; title: string | null; company: string | null; companyKey: string; website?: string | null;
   profile: string | null; email: string | null; phone: string | null;
   group: 'recruiter' | 'dev' | 'other';
   status: 'none' | 'requested' | 'friend';
@@ -90,8 +90,8 @@ async function pageAll(build: (from: number, to: number) => any, size = 1000, ca
 
 /** חברה עם משרה פתוחה ומתאימה, ובלי אף איש קשר, מגייס או בקשה במערכת. */
 /** שורה במסך "לפי משרה": משרה פתוחה אחת, והלקוחות בחברה שלה. אין כאן עותק של מצב: המצב נשאר על הלקוח ועל המשרה. */
-export type FeedItem = { job: ClientJob; key: string; company: string; clientIds: string[] };
-export type Orphan = { company: string; jobs: { id: string; title: string; url: string | null; ageDays: number | null }[] };
+export type FeedItem = { job: ClientJob; key: string; company: string; clientIds: string[]; website?: string | null };
+export type Orphan = { company: string; website?: string | null; jobs: { id: string; title: string; url: string | null; ageDays: number | null }[] };
 
 export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans: Orphan[]; feed: FeedItem[]; error?: string; perf?: Record<string, number> }> {
   // 7.12.2026: זמן כל שאילתה בנפרד, כדי שיהיה אפשר לראות מה איטי. מוצג ב-?perf=1.
@@ -100,7 +100,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
   const tm = <X,>(name: string, p: Promise<X>): Promise<X> => { const t = Date.now(); return p.then((r) => { perf[name] = Date.now() - t; return r; }); };
   try {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const [bl, contacts, gold, matches, apps, aliasRows, dismissedRows, prior] = await Promise.all([
+    const [bl, contacts, gold, matches, apps, aliasRows, dismissedRows, prior, siteRows] = await Promise.all([
       tm('blacklist', loadBlacklist(sb)),
       tm('contacts', pageAll((a, b) => sb.from('contacts')
         .select('id, full_name, title, company, company_key, linkedin_url, email, phone, note, connected_on, contacted_at, replied_at, '
@@ -122,7 +122,10 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       tm('aliases', pageAll((a, b) => sb.from('company_aliases').select('alias_key, company_key').range(a, b))),
       tm('dismissed', pageAll((a, b) => sb.from('jobs').select('id, title, company').not('dismissed_at', 'is', null).gte('first_seen', since).order('id').range(a, b)).catch(() => [])),
       tm('prior', pageAll((a, b) => sb.from('prior_requests').select('slug, full_name, title, company, sent_on').order('slug').range(a, b)).catch(() => [])),
+      // 9.12.2026, שאול: "לינק על כל שם חברה שיביא אותי לאתר הבית". כתובת האתר מהמאגר, לפי מפתח החברה.
+      tm('sites', pageAll((a, b) => sb.from('companies').select('company_key, website').not('website', 'is', null).order('company_key').range(a, b)).catch(() => [])),
     ]);
+    const siteBy = new Map<string, string>((siteRows as any[]).map((r) => [r.company_key, r.website]));
 
     const dismissedPosting = new Set<string>((dismissedRows as any[]).map((r) => postingKey(r.company, r.title)));
     const alias = new Map<string, string>(aliasRows.map((r: any) => [r.alias_key, r.company_key]));
@@ -296,7 +299,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       const open = [...m.values()].filter((j) => !j.applied && !j.closed);
       if (!open.length) continue;
       open.sort((a, b) => (a.ageDays ?? 999) - (b.ageDays ?? 999));
-      orphans.push({ company: open[0].company || `ללא שם חברה (${open[0].title})`, jobs: open.map((j) => ({ id: j.id, title: j.title, url: j.url, ageDays: j.ageDays })) });
+      orphans.push({ website: siteBy.get(k) ?? null, company: open[0].company || `ללא שם חברה (${open[0].title})`, jobs: open.map((j) => ({ id: j.id, title: j.title, url: j.url, ageDays: j.ageDays })) });
     }
     orphans.sort((a, b) => (a.jobs[0].ageDays ?? 999) - (b.jobs[0].ageDays ?? 999));
     // 27.11.2026, שאול: "אמת אחת". כל המשרות הפתוחות מהחדשה לישנה לפי תאריך הפרסום, וכל אחת
@@ -308,11 +311,12 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       // 28.11.2026, שאול: משרה שכבר הוגשה ונמצאת בתהליך נשארת מוצגת, מוחשכת, כדי שיבין שהיא בטיפול. רק הגשות מ-30 הימים האחרונים.
       if (j.closed) continue;
       if (j.applied && (j.appliedDays === null || j.appliedDays > 30)) continue;
-      feed.push({ job: j, key: k, company: j.company || 'ללא שם חברה', clientIds: byCo.get(k) ?? [] });
+      feed.push({ job: j, key: k, company: j.company || 'ללא שם חברה', clientIds: byCo.get(k) ?? [], website: siteBy.get(k) ?? null });
     }
     const day = (j: ClientJob) => new Date(j.posted ? `${j.posted}T00:00:00` : (j.seenAt ?? 0)).setHours(0, 0, 0, 0);
     feed.sort((a, b) => day(b.job) - day(a.job) || (b.job.seenAt ?? '').localeCompare(a.job.seenAt ?? ''));
     perf.queries_done_at = perf.queries_done_at ?? 0; perf.total = Date.now() - T0;
+    for (const c of out) if (c.companyKey) c.website = siteBy.get(c.companyKey) ?? null;
     return { clients: out, orphans, feed, perf };
   } catch (e: any) {
     return { clients: [], orphans: [], feed: [], error: String(e?.message ?? e) };

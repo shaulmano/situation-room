@@ -16,7 +16,7 @@ export async function friendsCount(sb: any): Promise<number | null> {
   return error ? null : (count ?? 0);
 }
 
-export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string; role: string };
+export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string; role: string; website: string | null };
 
 /** סוג התפקיד לפי הכותרת. מגייס ו-HR נפרדים, ומנהלי פיתוח לפי אותו ביטוי כמו מסך הלקוחות. */
 export function roleOf(title?: string | null): string {
@@ -41,16 +41,17 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
   const keyOf = (r: any) => { const k = r.company_key || companyKey(r.company); return k ? (aliases.get(k) ?? k) : ''; };
   const keys = [...new Set(raw.flatMap((r) => [keyOf(r), r.company_key].filter(Boolean) as string[]))];
   const cat = new Map<string, string>();
+  const site = new Map<string, string>();
   for (let i = 0; i < keys.length; i += 100) {
-    const { data } = await sb.from('companies').select('company_key, category').in('company_key', keys.slice(i, i + 100));
-    for (const c of (data ?? []) as any[]) if (c.category) cat.set(c.company_key, c.category);
+    const { data } = await sb.from('companies').select('company_key, category, website').in('company_key', keys.slice(i, i + 100));
+    for (const c of (data ?? []) as any[]) { if (c.category) cat.set(c.company_key, c.category); if (c.website) site.set(c.company_key, c.website); }
   }
   const rows = raw.map((r) => {
     const c = cat.get(keyOf(r)) ?? cat.get(r.company_key);
     return {
       id: r.id, name: r.full_name, title: r.title ?? null, company: r.company ?? null, url: r.linkedin_url ?? null,
       since: r.invite_accepted_at ?? r.connected_on ?? null,
-      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR, role: roleOf(r.title),
+      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR, role: roleOf(r.title), website: site.get(keyOf(r)) ?? site.get(r.company_key) ?? null,
     } as FriendRow;
   }).sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? '')));
   return { rows };

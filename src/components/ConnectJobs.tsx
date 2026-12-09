@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import MultiFilter, { UNK } from '@/components/MultiFilter';
+import CompanyLink from '@/components/CompanyLink';
 import { categoryBlurb, siteInfo, PRIORITY_NOTE } from '@/lib/companyInfo';
 import { SECTOR_LABEL, type JobConnectRow, type Sector } from '@/lib/jobConnect';
 
@@ -99,7 +100,7 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
           <tbody>
             {shown.map((r) => (
               <tr key={r.key}>
-                <td><b>{r.company}</b></td>
+                <td><b><CompanyLink name={r.company} site={r.website} /></b></td>
                 <td>{(() => { const si = siteInfo(r.website); return si ? <a href={si.href} target="_blank" rel="noreferrer" title={'פותח את אתר הבית של ' + r.company + ' בלשונית חדשה'}>{si.host}</a> : <span className="mut" title="אין כתובת אתר במאגר">אין</span>; })()}</td>
                 <td title={r.jobTitle}>{r.jobUrl ? <a href={r.jobUrl} target="_blank" rel="noreferrer">{r.jobTitle}</a> : r.jobTitle}</td>
                 <td>{sizeOf(r)}</td>

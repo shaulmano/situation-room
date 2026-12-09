@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import CompanyLink from '@/components/CompanyLink';
 import type { FriendRow } from '@/lib/friends';
 import { UNKNOWN_SECTOR } from '@/lib/companyInfo';
 
@@ -72,7 +73,7 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
               <tr key={r.id}>
                 <td><b>{r.name}</b></td>
                 <td title={r.title ?? ''}>{r.title}</td>
-                <td>{r.company}</td>
+                <td><CompanyLink name={r.company} site={r.website} /></td>
                 <td>{r.sector}</td>
                 <td>{r.url ? <a className="cn-b" href={r.url} target="_blank" rel="noreferrer" title="פותח את הפרופיל בלינקדאין בלשונית חדשה">פתח</a> : <span className="mut">אין</span>}</td>
               </tr>

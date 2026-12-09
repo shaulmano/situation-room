@@ -1,4 +1,5 @@
 'use client';
+import CompanyLink from '@/components/CompanyLink';
 import BlacklistButton from '@/components/BlacklistButton';
 import { peopleAtCompanyHref } from '@/lib/contacts';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -482,7 +483,7 @@ function JobsFeed({ feed, clients, q, filterNote, shown, setShown, friendsOf, pa
         return (
           <div key={j.dk} className={"hx-rowwrap" + (j.priorApplied !== null ? " hx-prior" : "") + (page !== 'clients' ? (j.applied ? " hx-sub" : " hx-nsub") : j.applied ? " hx-proc" : "")}>
             <div className="hx-job">
-              <div className="hx-jt"><b>{j.title}</b><span>{f.company}{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
+              <div className="hx-jt"><b>{j.title}</b><span><CompanyLink name={f.company} site={f.website} />{age ? ` · ${age.label}` : ''}{j.location ? ` · ${j.location}` : ''}</span>
                 {!j.applied && f.company !== 'ללא שם חברה' && <BlacklistButton company={f.company} />}
                 {j.applied && <em className="hx-tag gray" title="הוגשה אליה, והיא עדיין בתהליך. אין מה לעשות איתה כאן">הוגשה · {STAGES[j.stage - 1]}{j.appliedDays !== null ? ` · לפני ${j.appliedDays} ימים` : ''}</em>}
                 {j.applied && j.alsoDirect && <em className="hx-tag gray" title="הוגשה גם ישירות באתר וגם דרך מכר או HR">גם ישירות</em>}
@@ -728,7 +729,7 @@ function Inner({ clients, feed, page = 'clients', initial }: { clients: Client[]
               <div className="hx-who">
                 <b>{c.name || '(ללא שם)'}</b>
                 {inBlock && <em className="hx-tag red" title={c.urgent ? 'ענה לך ומחכה למענה' : 'אישר את בקשת החברות שלך וממתין למכתב עם קורות חיים'}>{c.urgent ? 'ענה לך' : 'אישר חברות'}</em>}
-                <span>{[c.company, c.title].filter(Boolean).join(' · ')}</span>
+                <span><CompanyLink name={c.company} site={c.website} />{c.company && c.title ? ' · ' : ''}{c.title}</span>
                 {c.kind === 'prior' && <em className="hx-tag gray" title="קיבל בקשה או הודעה בגל מאי ולא אישר. לא מציעים פנייה נוספת">נשלחה במאי, לא אושרה</em>}
                 {c.silentCount >= SILENT_LIMIT && <em className="hx-tag" title="הגשות לחברה הזאת שלא נענו. מעל 3 מומלץ לפנות ישירות">{c.silentCount} הגשות בלי מענה</em>}
               </div>
