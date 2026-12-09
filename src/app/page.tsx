@@ -105,7 +105,7 @@ export default async function Dashboard({
     sb.from('gold_recruiters').select('id', { count: 'exact', head: true }).is('contacted_at', null).is('skipped_at', null),
     // 26.11.2026: גם חברות עם משרה פתוחה ובלי איש קשר, ראה src/lib/jobConnect.
     loadJobConnect(sb),
-    sb.from('jobs').select('id, company, title').eq('seo', true).is('dismissed_at', null).limit(500),
+    sb.from('jobs').select('id, company, title').eq('seo', true).is('dismissed_at', null).is('closed_at', null).limit(500),
     sb.from('jobs')
       .select('id, title, company, source, location, url, posted, first_seen, found_for')
       .is('dismissed_at', null)
