@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import MultiFilter, { UNK } from '@/components/MultiFilter';
+import { categoryBlurb, siteInfo, PRIORITY_NOTE } from '@/lib/companyInfo';
 import { SECTOR_LABEL, type JobConnectRow, type Sector } from '@/lib/jobConnect';
 
 
@@ -77,18 +78,18 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
         ))}
       </div>
       <p className="sub" style={{ marginBottom: 8 }}>
-        מסודר מהחדש לישן לפי מועד כניסת המשרה (לפני {shown.length ? shown[0].ageDays : 0} ימים עד לפני {shown.length ? shown[shown.length - 1].ageDays : 0} ימים).
+        {PRIORITY_NOTE} גיל המשרות (לפני {shown.length ? shown[0].ageDays : 0} ימים עד לפני {shown.length ? shown[shown.length - 1].ageDays : 0} ימים).
         משרות מה-30 הימים האחרונים בלבד, פתוחות ומתאימות. {sector !== 'all' ? `סינון פעיל: ${sector === 'none' ? 'לא סווג' : SECTOR_LABEL[sector]}.` : 'אין סינון תחום.'}
         {(fSize.length || fCat.length || fLoc.length) ? ` סינון עמודות: ${[fSize.length && `גודל ${fSize.join(' / ')}`, fCat.length && `תחום ${fCat.join(' / ')}`, fLoc.length && `מיקום ${fLoc.join(' / ')}`].filter(Boolean).join(', ')}.` : ''}
         {matching.length > shown.length ? ` ${matching.length - shown.length} נוספות ממתינות למחר, לפי מכסת היום.` : ''}
       </p>
       <div className="cn-tw">
         <table className="cn-tbl">
-          <colgroup><col style={{ width: "13%" }} /><col style={{ width: "22%" }} /><col style={{ width: "10%" }} /><col style={{ width: "13%" }} /><col style={{ width: "10%" }} /><col style={{ width: "8%" }} /><col style={{ width: "24%" }} /></colgroup>
+          <colgroup><col style={{ width: "11%" }} /><col style={{ width: "8%" }} /><col style={{ width: "17%" }} /><col style={{ width: "8%" }} /><col style={{ width: "17%" }} /><col style={{ width: "8%" }} /><col style={{ width: "7%" }} /><col style={{ width: "24%" }} /></colgroup>
           <thead>
-            <tr><th>חברה</th><th>משרה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>גיל המשרה</th><th>פעולות</th></tr>
+            <tr><th>חברה</th><th>אתר</th><th>משרה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>גיל המשרה</th><th>פעולות</th></tr>
             <tr className="cn-frow">
-              <th></th><th></th>
+              <th></th><th></th><th></th>
               <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={live.filter((r) => pass(r, 'size')).map(sizeOf)} natural /></th>
               <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={live.filter((r) => pass(r, 'cat')).map(catOf)} /></th>
               <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={live.filter((r) => pass(r, 'loc')).map(locOf)} /></th>
@@ -99,9 +100,10 @@ export default function ConnectJobs({ rows, left, done, quota }: { rows: JobConn
             {shown.map((r) => (
               <tr key={r.key}>
                 <td><b>{r.company}</b></td>
+                <td>{(() => { const si = siteInfo(r.website); return si ? <a href={si.href} target="_blank" rel="noreferrer" title={'פותח את אתר הבית של ' + r.company + ' בלשונית חדשה'}>{si.host}</a> : <span className="mut" title="אין כתובת אתר במאגר">אין</span>; })()}</td>
                 <td title={r.jobTitle}>{r.jobUrl ? <a href={r.jobUrl} target="_blank" rel="noreferrer">{r.jobTitle}</a> : r.jobTitle}</td>
                 <td>{sizeOf(r)}</td>
-                <td title={catOf(r)}>{catOf(r)}</td>
+                <td title={categoryBlurb(r.category) ?? catOf(r)}>{catOf(r)}{categoryBlurb(r.category) && <small className="mut" style={{ display: 'block' }}>{categoryBlurb(r.category)}</small>}</td>
                 <td title={locOf(r)}>{locOf(r)}</td>
                 <td>לפני {r.ageDays} ימים</td>
                 <td>

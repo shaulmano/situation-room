@@ -5,6 +5,7 @@ import { goldConnectNote } from '@/lib/gold';
 import ConnectJobs from '@/components/ConnectJobs';
 import { DEV } from '@/lib/clients';
 import { loadJobConnect, JOB_CONNECT_DAILY } from '@/lib/jobConnect';
+import { sectorPriority, PRIORITY_NOTE } from '@/lib/companyInfo';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export default async function Connect() {
   ]);
   const ids = [...new Set((fr ?? []).map((f: any) => f.company_id))];
   const { data: cs } = ids.length
-    ? await sb.from('companies').select('id, name, size_class, size_range, category, city').in('id', ids)
+    ? await sb.from('companies').select('id, name, size_class, size_range, category, city, website').in('id', ids)
     : { data: [] as any[] };
   const co = new Map((cs ?? []).map((c: any) => [c.id, c]));
   const rows: ConnectRow[] = (fr ?? []).map((f: any) => {
@@ -37,11 +38,13 @@ export default async function Connect() {
       id: f.id, name: f.full_name, headline: f.headline, url: f.profile_url,
       kind: DEV.test(f.headline ?? '') ? 'מנהל פיתוח' : 'מגייס / HR',
       company: c?.name ?? '', sizeClass: c?.size_class ?? null,
-      sizeRange: c?.size_range ?? null, category: c?.category ?? null, city: c?.city ?? null,
+      sizeRange: c?.size_range ?? null, category: c?.category ?? null, city: c?.city ?? null, website: c?.website ?? null,
+      prio: sectorPriority(c?.category), foundAt: f.found_at,
       note: goldConnectNote({ name: f.full_name, company: c?.name ?? '', jobTitle: null }),
     };
   });
-  // מהחדש לישן (27.11.2026): השאילתה כבר מסודרת לפי found_at יורד, ולא ממיינים מחדש לפי גודל או שם.
+  // 9.12.2026: עדיפות לסייבר ול-SaaS, ובתוך כל קבוצה מהחדש לישן (השאילתה כבר מסודרת לפי found_at יורד, והמיון יציב).
+  rows.sort((a, b) => (a.prio ?? 3) - (b.prio ?? 3) || String(b.foundAt ?? '').localeCompare(String(a.foundAt ?? '')));
 
   return (
     <main className="wide">
@@ -64,7 +67,7 @@ export default async function Connect() {
       <ConnectJobs rows={jc.rows} left={jc.left} done={jc.done} quota={JOB_CONNECT_DAILY} />
       <h2>אנשים שנמצאו</h2>
       <p className="sub">
-        מסודר מהחדש לישן לפי מועד שנמצאו. מוצגים {rows.length}{(fr ?? []).length >= 300 ? ' (הראשונים מבין 300 החדשים ביותר)' : ''}.
+        {PRIORITY_NOTE} מוצגים {rows.length}{(fr ?? []).length >= 300 ? ' (הראשונים מבין 300 החדשים ביותר)' : ''}.
         {(fr ?? []).length > 0 && ` הכי חדש נמצא ${new Date((fr as any[])[0].found_at).toLocaleDateString('he-IL')}, הכי ישן ${new Date((fr as any[])[(fr as any[]).length - 1].found_at).toLocaleDateString('he-IL')}.`}
       </p>
       <ConnectList rows={rows} />

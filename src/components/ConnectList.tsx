@@ -1,11 +1,13 @@
 'use client';
 import { useState } from 'react';
 import MultiFilter, { UNK } from '@/components/MultiFilter';
+import { categoryBlurb, siteInfo } from '@/lib/companyInfo';
 
 export type ConnectRow = {
   id: string; name: string; headline: string | null; url: string;
   company: string; sizeClass: string | null; note: string;
   kind?: string; sizeRange?: string | null; category?: string | null; city?: string | null;
+  website?: string | null; prio?: number; foundAt?: string | null;
 };
 
 
@@ -64,13 +66,13 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
       )}
       <div className="cn-tw">
         <table className="cn-tbl">
-          <colgroup><col style={{ width: "11%" }} /><col style={{ width: "9%" }} /><col style={{ width: "16%" }} /><col style={{ width: "10%" }} /><col style={{ width: "9%" }} /><col style={{ width: "12%" }} /><col style={{ width: "9%" }} /><col style={{ width: "24%" }} /></colgroup>
+          <colgroup><col style={{ width: "10%" }} /><col style={{ width: "7%" }} /><col style={{ width: "13%" }} /><col style={{ width: "9%" }} /><col style={{ width: "9%" }} /><col style={{ width: "8%" }} /><col style={{ width: "15%" }} /><col style={{ width: "8%" }} /><col style={{ width: "21%" }} /></colgroup>
           <thead>
-            <tr><th>שם</th><th>סוג</th><th>תפקיד</th><th>חברה</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
+            <tr><th>שם</th><th>סוג</th><th>תפקיד</th><th>חברה</th><th>אתר</th><th>גודל החברה</th><th>תחום עיסוק</th><th>מיקום</th><th>פעולות</th></tr>
             <tr className="cn-frow">
               <th></th>
               <th><MultiFilter label="סוג" value={fKind} onChange={setFKind} values={all.filter((r) => pass(r, 'kind')).map(kindOf)} /></th>
-              <th></th><th></th>
+              <th></th><th></th><th></th>
               <th><MultiFilter label="גודל החברה" value={fSize} onChange={setFSize} values={all.filter((r) => pass(r, 'size')).map(sizeOf)} natural /></th>
               <th><MultiFilter label="תחום עיסוק" value={fCat} onChange={setFCat} values={all.filter((r) => pass(r, 'cat')).map(catOf)} /></th>
               <th><MultiFilter label="מיקום" value={fLoc} onChange={setFLoc} values={all.filter((r) => pass(r, 'loc')).map(locOf)} /></th>
@@ -84,8 +86,9 @@ export default function ConnectList({ rows }: { rows: ConnectRow[] }) {
                 <td>{kindOf(r)}</td>
                 <td title={r.headline ?? ''}>{r.headline}</td>
                 <td>{r.company}</td>
+                <td>{(() => { const si = siteInfo(r.website); return si ? <a href={si.href} target="_blank" rel="noreferrer" title={'פותח את אתר הבית של ' + r.company + ' בלשונית חדשה'}>{si.host}</a> : <span className="mut" title="אין כתובת אתר במאגר">אין</span>; })()}</td>
                 <td>{sizeOf(r)}</td>
-                <td title={catOf(r)}>{catOf(r)}</td>
+                <td title={categoryBlurb(r.category) ?? catOf(r)}>{catOf(r)}{categoryBlurb(r.category) && <small className="mut" style={{ display: 'block' }}>{categoryBlurb(r.category)}</small>}</td>
                 <td title={locOf(r)}>{locOf(r)}</td>
                 <td>
                   <div className="cn-acts">

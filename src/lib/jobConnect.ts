@@ -3,6 +3,7 @@ import { companyKey, contactsByCompanyKeys, peopleAtCompanyHref } from '@/lib/co
 import { loadAliases, goldConnectNote } from '@/lib/gold';
 import { loadApplied } from '@/lib/priorApplication';
 import { israelDayStart } from '@/lib/wideReach';
+import { sectorPriority } from '@/lib/companyInfo';
 
 /**
  * מגייסים לפי משרה: חברות עם משרה פתוחה שמתאימה לשאול ובלי אף איש קשר שלו.
@@ -39,6 +40,7 @@ export type JobConnectRow = {
   searchHref: string; note: string; ageDays: number; sectors: Sector[];
   // 6.12.2026: גודל, תחום ומיקום. מהמאגר כשהחברה בו, ואחרת null ("לא ידוע"). לא מנחשים.
   sizeRange: string | null; category: string | null; location: string | null;
+  website: string | null; prio: number;
 };
 
 export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; left: number; done: number; error?: string }> {
@@ -85,12 +87,21 @@ export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; 
 
   // כל המועמדות, לא רק `left`: הסינון לפי תחום נעשה בצד הלקוח, והמכסה
   // מוחלת אחריו. תחילת התיאור נשלפת רק למי שנשאר, לסיווג.
-  const cands = [...bestByCo.entries()]
-    .filter(([k]) => !hasContact.has(k))
-    .sort((a, b) => b[1].score - a[1].score)
+  // 9.12.2026: נתוני החברה נשלפים לפני הבחירה של 80, כי עדיפות לסייבר ול-SaaS משפיעה על מי נכנס.
+  const all = [...bestByCo.entries()].filter(([k]) => !hasContact.has(k));
+  const compBy = new Map<string, any>();
+  const ckeys = [...new Set(all.flatMap(([k, m]) => [k, companyKey(m.jobs.company)].filter(Boolean) as string[]))];
+  for (let i = 0; i < ckeys.length; i += 100) {
+    const { data: cs } = await sb.from('companies').select('company_key, size_range, category, city, website').in('company_key', ckeys.slice(i, i + 100));
+    for (const c of (cs ?? []) as any[]) compBy.set(c.company_key, c);
+  }
+  const compOf = (k: string, j: any) => compBy.get(k) ?? compBy.get(companyKey(j.company));
+  const prioOf = (k: string, m: any) => sectorPriority(compOf(k, m.jobs)?.category);
+  const cands = all
+    .sort((a, b) => prioOf(a[0], a[1]) - prioOf(b[0], b[1]) || b[1].score - a[1].score)
     .slice(0, 80)
-    // מהחדש לישן (27.11.2026). הבחירה של 80 נשארת לפי הציון, והתצוגה לפי תאריך המשרה.
-    .sort((a, b) => String(b[1].jobs.first_seen ?? '').localeCompare(String(a[1].jobs.first_seen ?? '')));
+    // עדיפות, ובתוכה מהחדש לישן לפי תאריך המשרה (27.11.2026).
+    .sort((a, b) => prioOf(a[0], a[1]) - prioOf(b[0], b[1]) || String(b[1].jobs.first_seen ?? '').localeCompare(String(a[1].jobs.first_seen ?? '')));
   const descById = new Map<string, string>();
   const ids = cands.map(([, m]) => m.jobs.id);
   for (let i = 0; i < ids.length; i += 40) {
@@ -98,19 +109,12 @@ export async function loadJobConnect(sb: any): Promise<{ rows: JobConnectRow[]; 
     for (const d of (ds ?? []) as any[]) descById.set(d.id, String(d.description ?? '').slice(0, 3000));
   }
 
-  const compBy = new Map<string, any>();
-  const ckeys = [...new Set(cands.flatMap(([k, m]) => [k, companyKey(m.jobs.company)].filter(Boolean) as string[]))];
-  for (let i = 0; i < ckeys.length; i += 100) {
-    const { data: cs } = await sb.from('companies').select('company_key, size_range, category, city').in('company_key', ckeys.slice(i, i + 100));
-    for (const c of (cs ?? []) as any[]) compBy.set(c.company_key, c);
-  }
-
   const rows = cands
     .map(([k, m]) => {
       const j = m.jobs;
       return {
         sectors: classifySectors(`${j.company} ${j.title} ${descById.get(j.id) ?? ''}`),
-        ...(() => { const c = compBy.get(k) ?? compBy.get(companyKey(j.company)); return { sizeRange: c?.size_range ?? null, category: c?.category ?? null, location: j.location || c?.city || null }; })(),
+        ...(() => { const c = compOf(k, j); return { sizeRange: c?.size_range ?? null, category: c?.category ?? null, location: j.location || c?.city || null, website: c?.website ?? null, prio: sectorPriority(c?.category) }; })(),
         key: k, company: j.company, jobId: j.id, jobTitle: j.title, jobUrl: j.url ?? null,
         searchHref: peopleAtCompanyHref(j.company, 'recruiter') ?? '',
         note: goldConnectNote({ name: '', company: j.company, jobTitle: j.title }),
