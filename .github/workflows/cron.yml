@@ -236,6 +236,15 @@ jobs:
         run: |
           python sync/ats_read.py > /tmp/ats.json
           python sync/seo_jobs.py "$(cat /tmp/ats.json)"
+      - name: Jobs from alert mail
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          python sync/alert_mail.py 2 > /tmp/alerts.json
+          python sync/seo_jobs.py "$(cat /tmp/alerts.json)"
       - name: Score new rows
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

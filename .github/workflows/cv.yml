@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'fetch, render, audit, dismissals, migrate, query, checkapi, poster, replies, referrals, referral_pdf, referral_mark, ats_mail, ats_mail_write, boards, boards_add, boards_probe, ats_discover, ats_read, crm_pilot, messaged, pitched, rejections, rejections_write, may_import, mail_selftest, mail_test or mail_send'
+        description: 'fetch, render, audit, dismissals, migrate, query, checkapi, poster, replies, referrals, referral_pdf, referral_mark, ats_mail, ats_mail_write, boards, boards_add, boards_probe, ats_discover, ats_read, alert_mail, crm_pilot, messaged, pitched, rejections, rejections_write, may_import, mail_selftest, mail_test or mail_send'
         required: true
         default: 'fetch'
       migration:
@@ -290,6 +290,20 @@ jobs:
               python sync/score.py missing
               ;;
           esac
+
+      # 9.12.2026: משרות מהתראות המייל של Indeed ולינקדאין. Indeed חוסם את הראנר, וההתראה היא הדרך היחידה אליו.
+      - name: Jobs from alert mail
+        if: inputs.mode == 'alert_mail'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DAYS: ${{ inputs.request_id }}
+        run: |
+          python sync/alert_mail.py "${DAYS:-3}" > /tmp/alerts.json
+          python sync/seo_jobs.py "$(cat /tmp/alerts.json)"
+          python sync/score.py missing
 
       - name: Applications from ATS confirmation mail
         if: startsWith(inputs.mode, 'ats_mail')
