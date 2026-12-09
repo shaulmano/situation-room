@@ -1,4 +1,5 @@
 import { companyKey } from '@/lib/contacts';
+import { REC, DEV } from '@/lib/clients';
 import { loadAliases } from '@/lib/gold';
 import { CATEGORY_SHORT, UNKNOWN_SECTOR } from '@/lib/companyInfo';
 
@@ -15,7 +16,16 @@ export async function friendsCount(sb: any): Promise<number | null> {
   return error ? null : (count ?? 0);
 }
 
-export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string };
+export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string; role: string };
+
+/** סוג התפקיד לפי הכותרת. מגייס ו-HR נפרדים, ומנהלי פיתוח לפי אותו ביטוי כמו מסך הלקוחות. */
+export function roleOf(title?: string | null): string {
+  const t = title ?? '';
+  if (DEV.test(t)) return 'מנהלי פיתוח';
+  if (/\bhr\b|human resources|people (?:&|and)? ?culture|משאבי אנוש/i.test(t)) return 'HR';
+  if (REC.test(t)) return 'מגייסים';
+  return 'אחרים';
+}
 
 export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?: string }> {
   const raw: any[] = [];
@@ -40,7 +50,7 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
     return {
       id: r.id, name: r.full_name, title: r.title ?? null, company: r.company ?? null, url: r.linkedin_url ?? null,
       since: r.invite_accepted_at ?? r.connected_on ?? null,
-      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR,
+      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR, role: roleOf(r.title),
     } as FriendRow;
   }).sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? '')));
   return { rows };

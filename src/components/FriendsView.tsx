@@ -7,6 +7,7 @@ const PAGE = 100;
 
 export default function FriendsView({ rows }: { rows: FriendRow[] }) {
   const [sector, setSector] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
   const counts = useMemo(() => {
@@ -15,17 +16,36 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
     // הלא ידוע בסוף, כדי שלא יסתיר את מה שכן ידוע
     return [...m.entries()].sort((a, b) => (a[0] === UNKNOWN_SECTOR ? 1 : b[0] === UNKNOWN_SECTOR ? -1 : b[1] - a[1]));
   }, [rows]);
+  const roles = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(r.role, (m.get(r.role) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => (a[0] === 'אחרים' ? 1 : b[0] === 'אחרים' ? -1 : b[1] - a[1]));
+  }, [rows]);
   const max = Math.max(1, ...counts.map(([, n]) => n));
+  const rmax = Math.max(1, ...roles.map(([, n]) => n));
   const known = rows.filter((r) => r.sector !== UNKNOWN_SECTOR).length;
   const term = q.trim().toLowerCase();
-  const shown = rows.filter((r) => (!sector || r.sector === sector)
+  const shown = rows.filter((r) => (!sector || r.sector === sector) && (!role || r.role === role)
     && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term)));
   return (
     <>
       <p className="sub">
         התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
-        לחיצה על שורה בגרף מסננת את הרשימה. הרשימה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
+        התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. הרשימה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
       </p>
+      <h2 style={{ margin: '12px 0 0' }}>לפי תפקיד</h2>
+      <div className="fr-chart" role="list">
+        {roles.map(([name, n]) => (
+          <button key={name} type="button" role="listitem" className={'fr-bar' + (role === name ? ' on' : '')}
+            title={`מסנן את הרשימה ל-${name}: ${n} חברים. לחיצה נוספת מבטלת`}
+            onClick={() => { setRole(role === name ? null : name); setLimit(PAGE); }}>
+            <span className="fr-l">{name}</span>
+            <span className="fr-t"><span className="fr-f" style={{ width: Math.max(2, (n / rmax) * 100) + '%' }} /></span>
+            <span className="fr-n">{n}</span>
+          </button>
+        ))}
+      </div>
+      <h2 style={{ margin: '12px 0 0' }}>לפי תחום החברה</h2>
       <div className="fr-chart" role="list">
         {counts.map(([name, n]) => (
           <button key={name} type="button" role="listitem" className={'fr-bar' + (sector === name ? ' on' : '')}
@@ -40,7 +60,7 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
       <div className="fr-find">
         <input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="חיפוש לפי שם, חברה או תפקיד" />
         <span className="mut">
-          {sector ? `תחום: ${sector}. ` : 'כל התחומים. '}מוצגים {Math.min(limit, shown.length)} מתוך {shown.length}.
+          {role ? `תפקיד: ${role}. ` : 'כל התפקידים. '}{sector ? `תחום: ${sector}. ` : 'כל התחומים. '}מוצגים {Math.min(limit, shown.length)} מתוך {shown.length}.
         </span>
       </div>
       <div className="cn-tw">

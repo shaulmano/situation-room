@@ -44,7 +44,7 @@ export function siteInfo(website?: string | null): { href: string; host: string 
 
 /** שם קצר בעברית לתחום, לגרפים ולשבבים. */
 export const CATEGORY_SHORT: Record<string, string> = {
-  'Cybersecurity': 'סייבר', 'Cloud Computing': 'ענן', 'Productivity': 'תוכנה לארגונים (SaaS)', 'AI/ML': 'AI',
+  'Cybersecurity': 'סייבר', 'Cloud Computing': 'SaaS וענן', 'Productivity': 'SaaS וענן', 'AI/ML': 'AI',
   'Fintech': 'פינטק', 'AdTech': 'AdTech', 'E-commerce & Retail': 'מסחר אלקטרוני', 'Health': 'בריאות',
   'Sustainable Technology': 'טכנולוגיה ירוקה', 'Robotics & Automation': 'רובוטיקה ואוטומציה', 'Digital Media': 'מדיה דיגיטלית',
   'Automotive': 'רכב', 'Aerospace': 'תעופה וחלל', 'IoT': 'IoT', 'Telecommunications': 'תקשורת', 'Gaming': 'משחקים',

@@ -67,7 +67,7 @@ export type Client = {
   activityAt: string;
 };
 
-const REC = /recruit|talent|\bhr\b|human resources|acquisition|sourcer|גיוס|משאבי אנוש|מגייס/i;
+export const REC = /recruit|talent|\bhr\b|human resources|acquisition|sourcer|גיוס|משאבי אנוש|מגייס/i;
 export const DEV = /\bcto\b|vp r&d|vp eng|head of (r&d|eng|dev)|engineering manager|director of eng|מנהל פיתוח|סמנכ"ל פיתוח|מנהל ה?מחקר|r&d manager/i;
 
 async function pageAll(build: (from: number, to: number) => any, size = 1000, cap = 8000): Promise<any[]> {
