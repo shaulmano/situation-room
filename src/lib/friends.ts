@@ -27,7 +27,7 @@ export function roleOf(title?: string | null): string {
   return 'אחרים';
 }
 
-export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?: string }> {
+export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?: string; checks?: any[] }> {
   const raw: any[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from('contacts')
@@ -46,9 +46,11 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
     const { data } = await sb.from('companies').select('company_key, category, website').in('company_key', keys.slice(i, i + 100));
     for (const c of (data ?? []) as any[]) { if (c.category) cat.set(c.company_key, c.category); if (c.website) site.set(c.company_key, c.website); }
   }
+  const checksAll: any[] = [];
   const jobBy = new Map<string, { status: string; n: number; at: string | null }>();
   for (let i = 0; i < keys.length; i += 100) {
-    const { data } = await sb.from('company_job_checks').select('company_key, status, jobs, checked_at').in('company_key', keys.slice(i, i + 100));
+    const { data } = await sb.from('company_job_checks').select('company_key, company, status, jobs, checked_at').in('company_key', keys.slice(i, i + 100));
+    for (const j of (data ?? []) as any[]) { checksAll.push(j); }
     for (const j of (data ?? []) as any[]) if (j.status !== 'running') jobBy.set(j.company_key, { status: j.status, n: Array.isArray(j.jobs) ? j.jobs.length : 0, at: j.checked_at });
   }
   const rows = raw.map((r) => {
@@ -59,5 +61,27 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
       sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR, role: roleOf(r.title), contactedAt: r.contacted_at ?? null, website: site.get(keyOf(r)) ?? site.get(r.company_key) ?? null, companyKey: keyOf(r), job: jobBy.get(keyOf(r)) ?? null,
     } as FriendRow;
   }).sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? '')));
-  return { rows };
+  return { rows, checks: checksAll };
+}
+
+/** חברות שהבדיקה הלילית מצאה בהן משרה מתאימה, עם כמה חברים יש בהן ועוד לא נשלחה להם הודעה. מוצג בראש מסך החברים ובאריח בדף הבית. */
+export type FoundCompany = { key: string; company: string; jobs: { title: string; url: string; source: string }[]; friends: number; unsent: number; at: string | null };
+export function foundCompanies(rows: FriendRow[], checks: any[]): FoundCompany[] {
+  const by = new Map<string, FoundCompany>();
+  for (const c of checks) {
+    if (c.status !== 'found' || !Array.isArray(c.jobs) || !c.jobs.length) continue;
+    by.set(c.company_key, { key: c.company_key, company: c.company, jobs: c.jobs, friends: 0, unsent: 0, at: c.checked_at ?? null });
+  }
+  for (const r of rows) {
+    const f = by.get(r.companyKey);
+    if (!f) continue;
+    f.friends++; if (!r.contactedAt) f.unsent++;
+  }
+  return [...by.values()].filter((f) => f.unsent > 0).sort((a, b) => b.unsent - a.unsent);
+}
+
+/** מספר החברות שנמצאה בהן משרה מתאימה, לאריח בדף הבית. הסינון לפי "עוד לא כתבת" נעשה במסך עצמו. */
+export async function foundCompaniesCount(sb: any): Promise<number | null> {
+  const { count, error } = await sb.from('company_job_checks').select('company_key', { count: 'exact', head: true }).eq('status', 'found');
+  return error ? null : (count ?? 0);
 }

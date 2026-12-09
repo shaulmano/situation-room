@@ -23,7 +23,7 @@ import { DAILY_TARGET, RECRUITERS_ONLY, bucketOf, eligible, fetchPool, israelDay
 import { loadJobConnect } from '@/lib/jobConnect';
 import { internalApplied } from '@/lib/internalApplied';
 import { goldReadyCount } from '@/lib/goldCount';
-import { friendsCount } from '@/lib/friends';
+import { friendsCount, foundCompaniesCount } from '@/lib/friends';
 import { warmTodayCount } from '@/lib/warmCount';
 import { loadClients, isAcceptedWaiting } from '@/lib/clients';
 
@@ -98,7 +98,7 @@ export default async function Dashboard({
   // כמה פניות רחבות נשארו להיום. ראה src/lib/wideReach.
   // 30.11.2026: הספירה מגיעה מאותה רשימת לקוחות שהמסך מציג (isAcceptedWaiting), ולא משאילתה נפרדת. שאילתה נפרדת ספרה מי שאישר לפני יותר מ-30 יום והמסך לא הראה אותו, והאריח אמר 1 מול מסך ריק.
   // 30.11.2026, שאול: "כל העמודים צריכים להיטען תוך שתי שניות". כל קריאה אל המסד עולה זמן רשת, והן רצו אחת אחרי השנייה. כל מה שלא תלוי באחר רץ עכשיו יחד.
-  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool, friendsN] = await Promise.all([
+  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool, friendsN, foundN] = await Promise.all([
     goldReadyCount(sb),
     warmTodayCount(sb),
     loadClients(sb),
@@ -115,6 +115,7 @@ export default async function Dashboard({
     // 1.12.2026: האריח סופר את מי שאפשר באמת לפנות אליו, כמו המסך. המכסה לבדה אמרה 25 מול מאגר ריק.
     fetchPool(sb),
     friendsCount(sb),
+    foundCompaniesCount(sb),
   ]);
   const connectWaiting = connectRes.count;
   const reachEligible = ((reachPool.data ?? []) as unknown as ReachContact[])
@@ -528,6 +529,14 @@ export default async function Dashboard({
           <span title="סופר כל חבר ב-contacts. מתעדכן כשחברות מאושרת ונקלטת, בסריקה היומית של מיילי האישור">פילוח לפי תחום החברה שבה הם עובדים</span>
         </span>
         <span className="rt-n">{friendsN ?? '←'}</span>
+      </Link>
+
+      <Link className="radar-tile" href="/friends">
+        <span className="rt-t">
+          <b>משרות בחברות של חברים ←</b>
+          <span title="בדיקה אוטומטית בלילה על דפי הקריירה. מוצגות חברות שיש בהן חברים שעוד לא כתבת להם">{foundN === null ? 'נבדק בלילה' : foundN === 0 ? 'עוד לא נמצאה משרה מתאימה' : 'חברות עם משרה מתאימה שנמצאה'}</span>
+        </span>
+        <span className="rt-n">{foundN ?? '←'}</span>
       </Link>
 
       <Link className="radar-tile" href="/reach">

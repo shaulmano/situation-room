@@ -3,11 +3,12 @@ import { useMemo, useState } from 'react';
 import CompanyLink from '@/components/CompanyLink';
 import type { FriendRow } from '@/lib/friends';
 import { UNKNOWN_SECTOR } from '@/lib/companyInfo';
+import type { FoundCompany } from '@/lib/friends';
 import { friendMessage, cvFileName } from '@/lib/outreach';
 
 const PAGE = 100;
 
-export default function FriendsView({ rows }: { rows: FriendRow[] }) {
+export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; found?: FoundCompany[] }) {
   const [sector, setSector] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -84,6 +85,18 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
     .sort((a, b) => Number(!!a.contactedAt) - Number(!!b.contactedAt));
   return (
     <>
+      {found.length > 0 && (
+        <div className="hx-act" style={{ borderInlineStartWidth: 4 }}>
+          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>בדיקה אוטומטית בלילה. לחיצה על "הצג חברים" מסננת את הרשימה לחברה</span></div>
+          {found.map((f) => (
+            <div key={f.key} style={{ margin: '8px 0' }}>
+              <b>{f.company}</b> <span className="mut">· {f.unsent} חברים שלא כתבת להם מתוך {f.friends}</span>
+              {f.jobs.slice(0, 3).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title}</div>)}
+              <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button></div>
+            </div>
+          ))}
+        </div>
+      )}
       <p className="sub">
         התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
         התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. קודם מי שעוד לא נשלחה אליו הודעה, ובתוך כל קבוצה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
