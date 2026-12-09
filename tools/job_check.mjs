@@ -17,6 +17,7 @@ const TITLE_KEYS = ['title', 'jobTitle', 'job_title', 'positionName', 'text', 'n
 // ---- כל חברה נבדקת בפונקציה אחת, כדי שאותו קוד ישרת בדיקה בודדת וריצת לילה ----
 async function checkCompany(browser, company, urls) {
   const found = new Map();
+  let curPage = '';
   let seen = 0;
   const notes = [];
 
@@ -33,8 +34,10 @@ async function checkCompany(browser, company, urls) {
           seen++;
           const t = o[k];
           if (fitOf(t)) {
-            let link = o.absolute_url || o.hostedUrl || o.applyUrl || o.url || o.jobUrl || o.externalPath || '';
-            try { link = new URL(link, base).href; } catch { link = ''; }
+            // בלי שדה כתובת במשרה, הקישור הוא דף הקריירה שממנו נקרא. לא כתובת ה-API: מחרוזת ריקה מתיישבת על כתובת הבסיס.
+            const raw = o.absolute_url || o.hostedUrl || o.applyUrl || o.url || o.jobUrl || o.externalPath || '';
+            let link = curPage;
+            if (raw) { try { link = new URL(raw, curPage || base).href; } catch { link = curPage; } }
             if (!found.has(t)) found.set(t, { title: t, url: link, source: 'דפדפן (רשת)', fit: fitOf(t) });
           }
         }
@@ -48,6 +51,7 @@ async function checkCompany(browser, company, urls) {
   const ctx = await browser.newContext({ locale: 'en-US', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' });
   try {
     for (const url of urls.filter(Boolean).slice(0, 3)) {
+      curPage = url;
       const page = await ctx.newPage();
       page.on('response', async (r) => {
         try {
