@@ -8,7 +8,16 @@ import { friendMessage, cvFileName } from '@/lib/outreach';
 
 const PAGE = 100;
 
-export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; found?: FoundCompany[] }) {
+export default function FriendsView({ rows, found = [], skipped = [] }: { rows: FriendRow[]; found?: FoundCompany[]; skipped?: { key: string; company: string }[] }) {
+  const [skip, setSkip] = useState<Record<string, boolean>>(() => Object.fromEntries(skipped.map((x) => [x.key, true])));
+  const [skipBusy, setSkipBusy] = useState<string | null>(null);
+  async function dismiss(key: string, dismissed: boolean) {
+    setSkipBusy(key);
+    const res = await fetch('/api/company-jobs/dismiss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ companyKey: key, dismissed }) }).catch(() => null);
+    if (res && res.ok) setSkip((p) => ({ ...p, [key]: dismissed }));
+    else alert('השמירה נכשלה, נסה שוב');
+    setSkipBusy(null);
+  }
   const [sector, setSector] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -92,17 +101,26 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
   const oldN = rows.filter((r) => r.lastSentAt && Date.now() - new Date(r.lastSentAt).getTime() > 30 * DAY).length;
   return (
     <>
-      {found.length > 0 && (
+      {found.filter((f) => !skip[f.key]).length > 0 && (
         <div className="hx-act" style={{ borderInlineStartWidth: 4 }}>
-          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>בדיקה אוטומטית בלילה. לחיצה על "הצג חברים" מסננת את הרשימה לחברה</span></div>
-          {found.map((f) => (
+          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.filter((f) => !skip[f.key]).length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>בדיקה אוטומטית בלילה. לחיצה על "הצג חברים" מסננת את הרשימה לחברה</span></div>
+          {found.filter((f) => !skip[f.key]).map((f) => (
             <div key={f.key} style={{ margin: '8px 0' }}>
               <b>{f.company}</b> <span className="mut">· {f.unsent} חברים שלא כתבת להם מתוך {f.friends}</span>
               {f.jobs.slice(0, 3).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small></div>)}
-              <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button></div>
+              <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button>
+                <button type="button" className="hx-b" disabled={skipBusy === f.key} title="לא מעוניין בחברה הזאת: היא יוצאת מהרשימה הזאת, מהספירה בדף הבית ולא תיבדק שוב. אפשר להחזיר מהשורה שמתחת" onClick={() => dismiss(f.key, true)}>מוותר על החברה</button></div>
             </div>
           ))}
         </div>
+      )}
+      {Object.values(skip).some(Boolean) && (
+        <details className="sub" style={{ margin: '8px 0' }}>
+          <summary title="חברות שוויתרת עליהן אחרי שנמצאה בהן משרה">ויתרת על {Object.values(skip).filter(Boolean).length} חברות</summary>
+          {[...skipped, ...found.map((f) => ({ key: f.key, company: f.company }))].filter((x, i, a) => skip[x.key] && a.findIndex((y) => y.key === x.key) === i).map((x) => (
+            <div key={x.key} style={{ margin: '4px 0' }}>{x.company} <button type="button" className="hx-b" disabled={skipBusy === x.key} title="מחזיר את החברה לרשימה ולבדיקה הלילית" onClick={() => dismiss(x.key, false)}>החזר</button></div>
+          ))}
+        </details>
       )}
       <p className="sub">
         התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
@@ -153,7 +171,7 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
               <tr key={r.id}>
                 <td><b>{r.name}</b><div><small className={r.lastSentAt ? 'mut' : ''} title="הפעם האחרונה שסימנת שפנית אליו: הודעה, פנייה רחבה או בקשת חברות עם הערה">{r.lastSentAt ? `נשלח ${ago(r.lastSentAt)}` : 'לא נשלח אף פעם'}</small></div></td>
                 <td title={r.title ?? ''}>{r.title}</td>
-                <td><CompanyLink name={r.company} site={r.website} />{r.job && !done && r.job.status !== 'unread' && r.job.status !== 'error' && (
+                <td><CompanyLink name={r.company} site={r.website} />{r.job && !done && !skip[r.companyKey] && r.job.status !== 'unread' && r.job.status !== 'error' && r.job.status !== 'dismissed' && (
                   <div><small className={r.job.status === 'found' ? '' : 'mut'} title={`בדיקה אוטומטית בלילה. נבדק ${r.job.at ? new Date(r.job.at).toLocaleDateString('he-IL') : ''}`}>{r.job.status === 'found' ? `● ${r.job.n} משרות מתאימות` : 'אין משרה מתאימה'}</small></div>)}</td>
                 <td>{r.sector}</td>
                 <td>

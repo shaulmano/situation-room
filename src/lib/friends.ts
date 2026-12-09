@@ -49,9 +49,9 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
   const checksAll: any[] = [];
   const jobBy = new Map<string, { status: string; n: number; at: string | null }>();
   for (let i = 0; i < keys.length; i += 100) {
-    const { data } = await sb.from('company_job_checks').select('company_key, company, status, jobs, checked_at').in('company_key', keys.slice(i, i + 100));
+    const { data } = await sb.from('company_job_checks').select('company_key, company, status, jobs, checked_at, dismissed_at').in('company_key', keys.slice(i, i + 100));
     for (const j of (data ?? []) as any[]) { checksAll.push(j); }
-    for (const j of (data ?? []) as any[]) if (j.status !== 'running') jobBy.set(j.company_key, { status: j.status, n: Array.isArray(j.jobs) ? j.jobs.length : 0, at: j.checked_at });
+    for (const j of (data ?? []) as any[]) if (j.status !== 'running') jobBy.set(j.company_key, { status: j.dismissed_at ? 'dismissed' : j.status, n: Array.isArray(j.jobs) ? j.jobs.length : 0, at: j.checked_at });
   }
   const rows = raw.map((r) => {
     const c = cat.get(keyOf(r)) ?? cat.get(r.company_key);
@@ -69,7 +69,7 @@ export type FoundCompany = { key: string; company: string; jobs: { title: string
 export function foundCompanies(rows: FriendRow[], checks: any[]): FoundCompany[] {
   const by = new Map<string, FoundCompany>();
   for (const c of checks) {
-    if (c.status !== 'found' || !Array.isArray(c.jobs) || !c.jobs.length) continue;
+    if (c.dismissed_at || c.status !== 'found' || !Array.isArray(c.jobs) || !c.jobs.length) continue;
     by.set(c.company_key, { key: c.company_key, company: c.company, jobs: c.jobs, friends: 0, unsent: 0, at: c.checked_at ?? null });
   }
   for (const r of rows) {
@@ -80,8 +80,13 @@ export function foundCompanies(rows: FriendRow[], checks: any[]): FoundCompany[]
   return [...by.values()].filter((f) => f.unsent > 0).sort((a, b) => b.unsent - a.unsent);
 }
 
+/** חברות שוויתרת עליהן אחרי שנמצאה בהן משרה, כדי שאפשר יהיה להחזיר. */
+export function dismissedCompanies(checks: any[]): { key: string; company: string }[] {
+  return checks.filter((c) => c.dismissed_at).map((c) => ({ key: c.company_key as string, company: c.company as string }));
+}
+
 /** מספר החברות שנמצאה בהן משרה מתאימה, לאריח בדף הבית. הסינון לפי "עוד לא כתבת" נעשה במסך עצמו. */
 export async function foundCompaniesCount(sb: any): Promise<number | null> {
-  const { count, error } = await sb.from('company_job_checks').select('company_key', { count: 'exact', head: true }).eq('status', 'found');
+  const { count, error } = await sb.from('company_job_checks').select('company_key', { count: 'exact', head: true }).eq('status', 'found').is('dismissed_at', null);
   return error ? null : (count ?? 0);
 }
