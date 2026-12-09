@@ -47,6 +47,9 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
     if (confirmId === r.id) { setConfirmId(null); hide(r); return; }
     setConfirmId(r.id); setTimeout(() => setConfirmId((c) => (c === r.id ? null : c)), 5000);
   }
+  const [sentF, setSentF] = useState<'never' | 'old' | null>(null);
+  const DAY = 864e5;
+  const ago = (iso: string) => { const d = Math.floor((Date.now() - new Date(iso).getTime()) / DAY); return d <= 0 ? 'היום' : d === 1 ? 'אתמול' : d < 14 ? `לפני ${d} ימים` : d < 60 ? `לפני ${Math.round(d / 7)} שבועות` : `לפני ${Math.round(d / 30)} חודשים`; };
   const [gone, setGone] = useState<Set<string>>(new Set());
   async function hide(r: FriendRow) {
     const res = await fetch('/api/contacts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, friendsHidden: true }) }).catch(() => null);
@@ -81,8 +84,12 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
   const term = q.trim().toLowerCase();
   // 9.12.2026, שאול: מי שעוד לא נשלחה אליו הודעה קודם. הסדר נקבע לפי מה ששמור במסד בלבד, כדי ששורה לא תקפוץ ברגע הסימון.
   const shown = rows.filter((r) => !gone.has(r.id) && (!sector || r.sector === sector) && (!role || r.role === role)
-    && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term)))
-    .sort((a, b) => Number(!!a.contactedAt) - Number(!!b.contactedAt));
+    && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term))
+    && (!sentF || (sentF === 'never' ? !r.lastSentAt : !!r.lastSentAt && Date.now() - new Date(r.lastSentAt).getTime() > 30 * DAY)))
+    // מי שלא נשלח אליו אף פעם קודם, ואחריו מי ששלחת לו הכי מזמן. הסדר לפי מה ששמור במסד, כדי ששורה לא תקפוץ ברגע הסימון.
+    .sort((a, b) => (a.lastSentAt ? new Date(a.lastSentAt).getTime() : 0) - (b.lastSentAt ? new Date(b.lastSentAt).getTime() : 0));
+  const neverN = rows.filter((r) => !r.lastSentAt).length;
+  const oldN = rows.filter((r) => r.lastSentAt && Date.now() - new Date(r.lastSentAt).getTime() > 30 * DAY).length;
   return (
     <>
       {found.length > 0 && (
@@ -99,8 +106,12 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
       )}
       <p className="sub">
         התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
-        התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. קודם מי שעוד לא נשלחה אליו הודעה, ובתוך כל קבוצה מהחדש לישן לפי מועד החברות, כשהוא ידוע.
+        התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. קודם מי שלא נשלח אליו אף פעם, ואחריו מי ששלחת לו הכי מזמן.
       </p>
+      <div className="hx-acts" style={{ margin: '10px 0' }}>
+        <button type="button" className={'hx-b' + (sentF === 'never' ? ' main' : '')} title="מסנן למי שלא סימנת שפנית אליו אף פעם" onClick={() => { setSentF(sentF === 'never' ? null : 'never'); setLimit(PAGE); }}>לא נשלח אף פעם ({neverN})</button>
+        <button type="button" className={'hx-b' + (sentF === 'old' ? ' main' : '')} title="מסנן למי ששלחת לו לפני יותר מ-30 יום, כך שלא תפנה שוב למי שפנית אליו לאחרונה" onClick={() => { setSentF(sentF === 'old' ? null : 'old'); setLimit(PAGE); }}>נשלח מעל 30 יום ({oldN})</button>
+      </div>
       <h2 style={{ margin: '12px 0 0' }}>לפי תפקיד</h2>
       <div className="fr-chart" role="list">
         {roles.map(([name, n]) => (
@@ -128,7 +139,7 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
       <div className="fr-find">
         <input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="חיפוש לפי שם, חברה או תפקיד" />
         <span className="mut">
-          {role ? `תפקיד: ${role}. ` : 'כל התפקידים. '}{sector ? `תחום: ${sector}. ` : 'כל התחומים. '}מוצגים {Math.min(limit, shown.length)} מתוך {shown.length}.
+          {sentF ? (sentF === 'never' ? 'רק מי שלא נשלח אליו אף פעם. ' : 'רק מי ששלחת לו לפני יותר מ-30 יום. ') : ''}{role ? `תפקיד: ${role}. ` : 'כל התפקידים. '}{sector ? `תחום: ${sector}. ` : 'כל התחומים. '}מוצגים {Math.min(limit, shown.length)} מתוך {shown.length}.
         </span>
       </div>
       <div className="cn-tw">
@@ -140,7 +151,7 @@ export default function FriendsView({ rows, found = [] }: { rows: FriendRow[]; f
               const done = sent.has(r.id) || !!r.contactedAt;
               const rows = [(
               <tr key={r.id}>
-                <td><b>{r.name}</b></td>
+                <td><b>{r.name}</b><div><small className={r.lastSentAt ? 'mut' : ''} title="הפעם האחרונה שסימנת שפנית אליו: הודעה, פנייה רחבה או בקשת חברות עם הערה">{r.lastSentAt ? `נשלח ${ago(r.lastSentAt)}` : 'לא נשלח אף פעם'}</small></div></td>
                 <td title={r.title ?? ''}>{r.title}</td>
                 <td><CompanyLink name={r.company} site={r.website} />{r.job && !done && r.job.status !== 'unread' && r.job.status !== 'error' && (
                   <div><small className={r.job.status === 'found' ? '' : 'mut'} title={`בדיקה אוטומטית בלילה. נבדק ${r.job.at ? new Date(r.job.at).toLocaleDateString('he-IL') : ''}`}>{r.job.status === 'found' ? `● ${r.job.n} משרות מתאימות` : 'אין משרה מתאימה'}</small></div>)}</td>

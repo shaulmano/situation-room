@@ -16,7 +16,7 @@ export async function friendsCount(sb: any): Promise<number | null> {
   return error ? null : (count ?? 0);
 }
 
-export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string; role: string; website: string | null; contactedAt: string | null; companyKey: string; job: { status: string; n: number; at: string | null } | null };
+export type FriendRow = { id: string; name: string; title: string | null; company: string | null; url: string | null; since: string | null; sector: string; role: string; website: string | null; contactedAt: string | null; lastSentAt: string | null; companyKey: string; job: { status: string; n: number; at: string | null } | null };
 
 /** סוג התפקיד לפי הכותרת. מגייס ו-HR נפרדים, ומנהלי פיתוח לפי אותו ביטוי כמו מסך הלקוחות. */
 export function roleOf(title?: string | null): string {
@@ -31,7 +31,7 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
   const raw: any[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from('contacts')
-      .select('id, full_name, title, company, company_key, linkedin_url, connected_on, invite_accepted_at, contacted_at')
+      .select('id, full_name, title, company, company_key, linkedin_url, connected_on, invite_accepted_at, contacted_at, wide_sent_at, first_pitch_at')
       .or(FRIEND_OR).is('friends_hidden_at', null).order('id').range(from, from + 999);
     if (error) return { rows: [], error: error.message };
     raw.push(...(data ?? []));
@@ -58,7 +58,7 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
     return {
       id: r.id, name: r.full_name, title: r.title ?? null, company: r.company ?? null, url: r.linkedin_url ?? null,
       since: r.invite_accepted_at ?? r.connected_on ?? null,
-      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR, role: roleOf(r.title), contactedAt: r.contacted_at ?? null, website: site.get(keyOf(r)) ?? site.get(r.company_key) ?? null, companyKey: keyOf(r), job: jobBy.get(keyOf(r)) ?? null,
+      sector: c ? (CATEGORY_SHORT[c] ?? c) : UNKNOWN_SECTOR, role: roleOf(r.title), contactedAt: r.contacted_at ?? null, lastSentAt: [r.contacted_at, r.wide_sent_at, r.first_pitch_at].filter(Boolean).sort().pop() ?? null, website: site.get(keyOf(r)) ?? site.get(r.company_key) ?? null, companyKey: keyOf(r), job: jobBy.get(keyOf(r)) ?? null,
     } as FriendRow;
   }).sort((a, b) => String(b.since ?? '').localeCompare(String(a.since ?? '')));
   return { rows, checks: checksAll };
