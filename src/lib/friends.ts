@@ -12,7 +12,7 @@ import { CATEGORY_SHORT, UNKNOWN_SECTOR } from '@/lib/companyInfo';
 const FRIEND_OR = 'source.is.null,source.in.(linkedin_invite,manual),invite_accepted_at.not.is.null';
 
 export async function friendsCount(sb: any): Promise<number | null> {
-  const { count, error } = await sb.from('contacts').select('id', { count: 'exact', head: true }).or(FRIEND_OR);
+  const { count, error } = await sb.from('contacts').select('id', { count: 'exact', head: true }).or(FRIEND_OR).is('friends_hidden_at', null);
   return error ? null : (count ?? 0);
 }
 
@@ -32,7 +32,7 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from('contacts')
       .select('id, full_name, title, company, company_key, linkedin_url, connected_on, invite_accepted_at, contacted_at')
-      .or(FRIEND_OR).order('id').range(from, from + 999);
+      .or(FRIEND_OR).is('friends_hidden_at', null).order('id').range(from, from + 999);
     if (error) return { rows: [], error: error.message };
     raw.push(...(data ?? []));
     if (!data || data.length < 1000) break;

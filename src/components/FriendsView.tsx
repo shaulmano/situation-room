@@ -28,6 +28,12 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
     const d = res && res.ok ? await res.json().catch(() => null) : null;
     setJobRes((p) => ({ ...p, [r.id]: d ?? 'err' })); setJobBusy(null);
   }
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  async function hide(r: FriendRow) {
+    const res = await fetch('/api/contacts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id, friendsHidden: true }) }).catch(() => null);
+    if (!res || !res.ok) { alert('לא נשמר. נסה שוב.'); return; }
+    setGone((p) => new Set(p).add(r.id));
+  }
   const [sent, setSent] = useState<Set<string>>(new Set());
   function openMsg(r: FriendRow) {
     if (openId === r.id) { setOpenId(null); return; }
@@ -55,7 +61,7 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
   const known = rows.filter((r) => r.sector !== UNKNOWN_SECTOR).length;
   const term = q.trim().toLowerCase();
   // 9.12.2026, שאול: מי שעוד לא נשלחה אליו הודעה קודם. הסדר נקבע לפי מה ששמור במסד בלבד, כדי ששורה לא תקפוץ ברגע הסימון.
-  const shown = rows.filter((r) => (!sector || r.sector === sector) && (!role || r.role === role)
+  const shown = rows.filter((r) => !gone.has(r.id) && (!sector || r.sector === sector) && (!role || r.role === role)
     && (!term || `${r.name} ${r.company ?? ''} ${r.title ?? ''}`.toLowerCase().includes(term)))
     .sort((a, b) => Number(!!a.contactedAt) - Number(!!b.contactedAt));
   return (
@@ -116,6 +122,7 @@ export default function FriendsView({ rows }: { rows: FriendRow[] }) {
                     <button type="button" className={'cn-b' + (jobOpen === r.id ? ' on' : '')} title="בודק עכשיו אם יש בחברה משרה מתאימה: במסד שלנו, בדף הקריירה שלהם ובמערכות גיוס ציבוריות. גוגל לא נבדק" onClick={() => checkJob(r)}>
                       {jobBusy === r.id ? 'בודק…' : 'בדוק משרה'}
                     </button>
+                    <button type="button" className="cn-b" aria-label="הסר מהרשימה" title="הסר מהרשימה: הרשומה יוצאת מרשימת החברים (החברות בלינקדאין לא נפגעת)" onClick={() => hide(r)}>✕</button>
                   </div>
                 </td>
               </tr>)];

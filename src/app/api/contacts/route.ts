@@ -91,7 +91,7 @@ export async function PATCH(req: NextRequest) {
     | { id?: unknown; phone?: unknown; note?: unknown; contacted?: unknown;
         fullName?: unknown; title?: unknown; company?: unknown; email?: unknown;
         jobId?: unknown; replyDone?: unknown; leftCompany?: unknown;
-        skipped?: unknown; snoozed?: unknown }
+        skipped?: unknown; snoozed?: unknown; friendsHidden?: unknown }
     | null;
   const id = typeof body?.id === 'string' ? body.id : '';
   if (!id) return NextResponse.json({ error: 'missing id' }, { status: 400 });
@@ -127,6 +127,9 @@ export async function PATCH(req: NextRequest) {
   // 15.11.2026, שאול: "תוסיף כפתור מוותר. במקרה של גילה היא לא תעזור לי".
   // העמודה קיימת מ-13.11 ולא היה לה כפתור. **לא `contacted_at`**: מי
   // שוויתרת עליו לא קיבל כלום, ולכן הוא לא נספר באחוז המענה.
+  if (typeof body?.friendsHidden === 'boolean') {
+    patch.friends_hidden_at = body.friendsHidden ? new Date().toISOString() : null;
+  }
   if (typeof body?.skipped === 'boolean') {
     patch.skipped_at = body.skipped ? new Date().toISOString() : null;
   }
