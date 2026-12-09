@@ -532,7 +532,7 @@ export function connectNote(_title?: string | null, company?: string | null): st
   const co = (company ?? '').trim();
   // 2.12.2026, "תן לי אופטימיזציה": מי שמקבל בקשה מחליט בשנייה. קודם מי אתה ובאיזה ותק, אחר כך הסיבה הקונקרטית
   // (החברה שלו מגייסת), ואז מה מציעים. הפרופיל והחתימה תמיד שלמים, ומקצרים את הסיבה ולא אותם.
-  const who = "Hi, I'm a Program / QA leader with 15+ years in high-tech";
+  const who = "Hi, I'm a QA and delivery leader in enterprise SaaS";
   const end = ` Profile: ${MY_PROFILE}. Thanks, Shaul`;
   const variants = [
     co ? `${who} and saw ${co} is hiring. Glad to connect and send my CV.${end}` : '',

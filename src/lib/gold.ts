@@ -136,11 +136,11 @@ export function goldConnectNote(opts: { name: string; company: string; jobTitle?
   const hi = `Hi ${firstName(opts.name) || 'there'},`;
   const co = englishCompany(opts.company);
   const body = opts.jobTitle
-    ? `I saw that ${co} is hiring a ${opts.jobTitle}. I'm a Program / QA leader with 15+ years in high-tech, and I would be glad to connect and send you my CV.`
-    : `I'm a Program / QA leader with 15+ years in high-tech, looking for my next role. I would be glad to connect and send you my CV.`;
+    ? `I saw that ${co} is hiring a ${opts.jobTitle}. I'm a QA and delivery leader in enterprise SaaS, and I would be glad to connect and send you my CV.`
+    : `I'm a QA and delivery leader in enterprise SaaS, looking for my next role. I would be glad to connect and send you my CV.`;
   // 2.12.2026, שאול: "זה לא מופיע בבקשת החברות". הפרופיל נוסף גם כאן (המגבלה 300). אם המשרה ארוכה מדי, מקצרים את הגוף ולא את הפרופיל.
   const end = ` My profile: ${MY_PROFILE}. Thanks, Shaul`;
-  const short = "I'm a Program / QA leader with 15+ years in high-tech and would be glad to connect and send you my CV.";
+  const short = "I'm a QA and delivery leader in enterprise SaaS and would be glad to connect and send you my CV.";
   return [`${hi} ${body}${end}`, `${hi} ${short}${end}`].find((x) => x.length <= 295)
     ?? `${hi} ${short}${end}`.slice(0, 300);
 }
