@@ -28,11 +28,18 @@ export default async function Page() {
       return { ...f, jobs: f.jobs.filter((j) => { const k = j.title.trim().toLowerCase(); if (appliedSet.has(j.url) || seen.has(k)) return false; seen.add(k); return true; }) };
     })
     .filter((f) => f.jobs.length > 0);
+  // איפה החברה: רק מה שיש במאגר החברות (עיר ישראלית ואתר). בסיס החברה עצמו אינו במסד, ולכן לא מנחשים אותו.
+  const where: Record<string, { city: string | null; website: string | null }> = {};
+  const fk = found.map((f) => f.key);
+  if (fk.length) {
+    const { data: cs } = await sb.from('companies').select('company_key, city, website').in('company_key', fk);
+    for (const c of (cs ?? []) as any[]) where[c.company_key] = { city: c.city ?? null, website: c.website ?? null };
+  }
   return (
     <>
       <div className="hx-top"><h1>החברים שלי בלינקדאין</h1><span className="mut">{rows.length} חברים, לפי תחום החברה שבה הם עובדים</span></div>
       {error && <div className="hx-err">שגיאה בשליפה: {error}</div>}
-      <FriendsView rows={rows} found={found} skipped={dismissedCompanies(checks ?? [])} />
+      <FriendsView rows={rows} found={found} where={where} skipped={dismissedCompanies(checks ?? [])} />
     </>
   );
 }

@@ -49,7 +49,7 @@ export async function loadFriends(sb: any): Promise<{ rows: FriendRow[]; error?:
   const checksAll: any[] = [];
   const jobBy = new Map<string, { status: string; n: number; at: string | null }>();
   for (let i = 0; i < keys.length; i += 100) {
-    const { data } = await sb.from('company_job_checks').select('company_key, company, status, jobs, checked_at, dismissed_at').in('company_key', keys.slice(i, i + 100));
+    const { data } = await sb.from('company_job_checks').select('company_key, company, status, jobs, checked_at, dismissed_at, closed_urls').in('company_key', keys.slice(i, i + 100));
     for (const j of (data ?? []) as any[]) { checksAll.push(j); }
     for (const j of (data ?? []) as any[]) if (j.status !== 'running') jobBy.set(j.company_key, { status: j.dismissed_at ? 'dismissed' : j.status, n: Array.isArray(j.jobs) ? j.jobs.length : 0, at: j.checked_at });
   }
@@ -70,7 +70,10 @@ export function foundCompanies(rows: FriendRow[], checks: any[]): FoundCompany[]
   const by = new Map<string, FoundCompany>();
   for (const c of checks) {
     if (c.dismissed_at || c.status !== 'found' || !Array.isArray(c.jobs) || !c.jobs.length) continue;
-    by.set(c.company_key, { key: c.company_key, company: c.company, jobs: c.jobs, friends: 0, unsent: 0, at: c.checked_at ?? null });
+    const closed = new Set<string>(Array.isArray(c.closed_urls) ? c.closed_urls : []);
+    const jobs = c.jobs.filter((j: any) => !closed.has(j.url));
+    if (!jobs.length) continue;
+    by.set(c.company_key, { key: c.company_key, company: c.company, jobs, friends: 0, unsent: 0, at: c.checked_at ?? null });
   }
   for (const r of rows) {
     const f = by.get(r.companyKey);
