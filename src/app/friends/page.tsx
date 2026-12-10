@@ -8,11 +8,23 @@ export default async function Page() {
   const sb = serverClient();
   const { rows, error, checks } = await loadFriends(sb);
   const found = foundCompanies(rows, checks ?? []);
+  // אילו משרות מהבלוק כבר סומנו כהוגשו: לפי הכתובת ב-jobs ואז שורת הגשה על המזהה שלה.
+  const urls = found.flatMap((f) => f.jobs.map((j) => j.url)).filter(Boolean);
+  let applied: string[] = [];
+  if (urls.length) {
+    const { data: js } = await sb.from('jobs').select('id, url').in('url', urls);
+    const ids = (js ?? []).map((j: any) => j.id);
+    if (ids.length) {
+      const { data: ap } = await sb.from('applications').select('job_id').in('job_id', ids);
+      const done = new Set((ap ?? []).map((a: any) => a.job_id));
+      applied = (js ?? []).filter((j: any) => done.has(j.id)).map((j: any) => j.url);
+    }
+  }
   return (
     <>
       <div className="hx-top"><h1>החברים שלי בלינקדאין</h1><span className="mut">{rows.length} חברים, לפי תחום החברה שבה הם עובדים</span></div>
       {error && <div className="hx-err">שגיאה בשליפה: {error}</div>}
-      <FriendsView rows={rows} found={found} skipped={dismissedCompanies(checks ?? [])} />
+      <FriendsView rows={rows} found={found} skipped={dismissedCompanies(checks ?? [])} applied={applied} />
     </>
   );
 }

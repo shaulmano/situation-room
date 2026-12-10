@@ -8,7 +8,16 @@ import { friendMessage, cvFileName } from '@/lib/outreach';
 
 const PAGE = 100;
 
-export default function FriendsView({ rows, found = [], skipped = [] }: { rows: FriendRow[]; found?: FoundCompany[]; skipped?: { key: string; company: string }[] }) {
+export default function FriendsView({ rows, found = [], skipped = [], applied = [] }: { rows: FriendRow[]; found?: FoundCompany[]; skipped?: { key: string; company: string }[]; applied?: string[] }) {
+  const [done, setDone] = useState<Record<string, boolean>>(() => Object.fromEntries(applied.map((u) => [u, true])));
+  const [applyBusy, setApplyBusy] = useState<string | null>(null);
+  async function markApplied(company: string, j: { url: string; title: string }) {
+    setApplyBusy(j.url);
+    const res = await fetch('/api/company-jobs/applied', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: j.url, title: j.title, company }) }).catch(() => null);
+    if (res && res.ok) setDone((p) => ({ ...p, [j.url]: true }));
+    else alert('הסימון נכשל, נסה שוב');
+    setApplyBusy(null);
+  }
   const [skip, setSkip] = useState<Record<string, boolean>>(() => Object.fromEntries(skipped.map((x) => [x.key, true])));
   const [skipBusy, setSkipBusy] = useState<string | null>(null);
   async function dismiss(key: string, dismissed: boolean) {
@@ -107,7 +116,7 @@ export default function FriendsView({ rows, found = [], skipped = [] }: { rows: 
           {found.filter((f) => !skip[f.key]).map((f) => (
             <div key={f.key} style={{ margin: '8px 0' }}>
               <b>{f.company}</b> <span className="mut">· {f.unsent} חברים שלא כתבת להם מתוך {f.friends}</span>
-              {f.jobs.slice(0, 3).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small></div>)}
+              {f.jobs.slice(0, 8).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small>{j.url && (done[j.url] ? <small style={{ color: 'var(--good)' }}> · הוגשה</small> : <> <button type="button" className="hx-b" disabled={applyBusy === j.url} title="הגשתי למשרה הזאת: נרשם בהגשות עם החברה והתפקיד" onClick={() => markApplied(f.company, j)}>הגשתי</button></>)}</div>)}{f.jobs.length > 8 && <div className="mut"><small>ועוד {f.jobs.length - 8} משרות</small></div>}
               <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button>
                 <button type="button" className="hx-b" disabled={skipBusy === f.key} title="לא מעוניין בחברה הזאת: היא יוצאת מהרשימה הזאת, מהספירה בדף הבית ולא תיבדק שוב. אפשר להחזיר מהשורה שמתחת" onClick={() => dismiss(f.key, true)}>מוותר על החברה</button></div>
             </div>
