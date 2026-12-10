@@ -7,9 +7,9 @@ export const dynamic = 'force-dynamic';
 export default async function Page() {
   const sb = serverClient();
   const { rows, error, checks } = await loadFriends(sb);
-  const found = foundCompanies(rows, checks ?? []);
+  const foundAll = foundCompanies(rows, checks ?? []);
   // אילו משרות מהבלוק כבר סומנו כהוגשו: לפי הכתובת ב-jobs ואז שורת הגשה על המזהה שלה.
-  const urls = found.flatMap((f) => f.jobs.map((j) => j.url)).filter(Boolean);
+  const urls = foundAll.flatMap((f) => f.jobs.map((j) => j.url)).filter(Boolean);
   let applied: string[] = [];
   if (urls.length) {
     const { data: js } = await sb.from('jobs').select('id, url').in('url', urls);
@@ -20,11 +20,19 @@ export default async function Page() {
       applied = (js ?? []).filter((j: any) => done.has(j.id)).map((j: any) => j.url);
     }
   }
+  // משרה שהוגשה יוצאת מהרשימה, וחברה בלי משרות שנשארו יוצאת איתה. אותה כותרת פעמיים באותה חברה היא משרה אחת.
+  const appliedSet = new Set(applied);
+  const found = foundAll
+    .map((f) => {
+      const seen = new Set<string>();
+      return { ...f, jobs: f.jobs.filter((j) => { const k = j.title.trim().toLowerCase(); if (appliedSet.has(j.url) || seen.has(k)) return false; seen.add(k); return true; }) };
+    })
+    .filter((f) => f.jobs.length > 0);
   return (
     <>
       <div className="hx-top"><h1>החברים שלי בלינקדאין</h1><span className="mut">{rows.length} חברים, לפי תחום החברה שבה הם עובדים</span></div>
       {error && <div className="hx-err">שגיאה בשליפה: {error}</div>}
-      <FriendsView rows={rows} found={found} skipped={dismissedCompanies(checks ?? [])} applied={applied} />
+      <FriendsView rows={rows} found={found} skipped={dismissedCompanies(checks ?? [])} />
     </>
   );
 }

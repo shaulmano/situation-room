@@ -8,8 +8,8 @@ import { friendMessage, cvFileName } from '@/lib/outreach';
 
 const PAGE = 100;
 
-export default function FriendsView({ rows, found = [], skipped = [], applied = [] }: { rows: FriendRow[]; found?: FoundCompany[]; skipped?: { key: string; company: string }[]; applied?: string[] }) {
-  const [done, setDone] = useState<Record<string, boolean>>(() => Object.fromEntries(applied.map((u) => [u, true])));
+export default function FriendsView({ rows, found = [], skipped = [] }: { rows: FriendRow[]; found?: FoundCompany[]; skipped?: { key: string; company: string }[] }) {
+  const [done, setDone] = useState<Record<string, boolean>>({});
   const [applyBusy, setApplyBusy] = useState<string | null>(null);
   async function markApplied(company: string, j: { url: string; title: string }) {
     setApplyBusy(j.url);
@@ -110,13 +110,13 @@ export default function FriendsView({ rows, found = [], skipped = [], applied = 
   const oldN = rows.filter((r) => r.lastSentAt && Date.now() - new Date(r.lastSentAt).getTime() > 30 * DAY).length;
   return (
     <>
-      {found.filter((f) => !skip[f.key]).length > 0 && (
+      {found.filter((f) => !skip[f.key] && f.jobs.some((j) => !done[j.url])).length > 0 && (
         <div className="hx-act" style={{ borderInlineStartWidth: 4 }}>
-          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.filter((f) => !skip[f.key]).length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>בדיקה אוטומטית בלילה. לחיצה על "הצג חברים" מסננת את הרשימה לחברה</span></div>
-          {found.filter((f) => !skip[f.key]).map((f) => (
+          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.filter((f) => !skip[f.key] && f.jobs.some((j) => !done[j.url])).length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>בדיקה אוטומטית בלילה. לחיצה על "הצג חברים" מסננת את הרשימה לחברה</span></div>
+          {found.filter((f) => !skip[f.key] && f.jobs.some((j) => !done[j.url])).map((f) => (
             <div key={f.key} style={{ margin: '8px 0' }}>
               <b>{f.company}</b> <span className="mut">· {f.unsent} חברים שלא כתבת להם מתוך {f.friends}</span>
-              {f.jobs.slice(0, 8).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small>{j.url && (done[j.url] ? <small style={{ color: 'var(--good)' }}> · הוגשה</small> : <> <button type="button" className="hx-b" disabled={applyBusy === j.url} title="הגשתי למשרה הזאת: נרשם בהגשות עם החברה והתפקיד" onClick={() => markApplied(f.company, j)}>הגשתי</button></>)}</div>)}{f.jobs.length > 8 && <div className="mut"><small>ועוד {f.jobs.length - 8} משרות</small></div>}
+              {f.jobs.filter((j) => !done[j.url]).slice(0, 8).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small>{j.url && (<> <button type="button" className="hx-b" disabled={applyBusy === j.url} title="הגשתי למשרה הזאת: נרשם בהגשות עם החברה והתפקיד" onClick={() => markApplied(f.company, j)}>הגשתי</button></>)}</div>)}{f.jobs.length > 8 && <div className="mut"><small>ועוד {f.jobs.length - 8} משרות</small></div>}
               <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button>
                 <button type="button" className="hx-b" disabled={skipBusy === f.key} title="לא מעוניין בחברה הזאת: היא יוצאת מהרשימה הזאת, מהספירה בדף הבית ולא תיבדק שוב. אפשר להחזיר מהשורה שמתחת" onClick={() => dismiss(f.key, true)}>מוותר על החברה</button></div>
             </div>
