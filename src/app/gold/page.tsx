@@ -165,6 +165,10 @@ export default async function Gold() {
     return cities.some((x) => !x || !c || x === c);
   };
   const blK = await loadBlacklist(sb);
+  // 13.12.2026, שאול: "חברות זהב מראות את אותן משרות שכבר הצגת לי". משרה שמוצגת ב"מתחת לרדאר" לא מוצגת כאן:
+  // הרדאר מנצח, כמו בדף הבית (15.11.2026). הזיהוי לפי מפתח הפרסום ולא לפי הדגל, כי התאומה מלוח אחר לא נושאת דגל.
+  const { data: radarJobs } = await sb.from('jobs').select('id, company, title').eq('seo', true).is('dismissed_at', null).is('closed_at', null).limit(1000);
+  const radarKeys = new Set(((radarJobs ?? []) as any[]).filter((j) => !appliedIds.has(j.id)).map((j) => postingKey(j.company, j.title)));
   const jobsByKey = new Map<string, any[]>();
   // משרות בחברות עם איש גיוס מאומת שלא הוצגו, והסיבה. שקיפות: 22.11.2026 שאול
   // שאל "למה רק משרה אחת", והתשובה הייתה צריכה להיות כתובה על המסך.
@@ -182,6 +186,7 @@ export default async function Gold() {
     if (appliedIds.has(j.id)) { drop(j, 'הוגשה'); continue; }
     // 7.12.2026: חברה ברשימה השחורה (נוספה מכל מסך משרות).
     if (blK.size && blK.has(companyKey(j.company))) { drop(j, 'ברשימה השחורה'); continue; }
+    if (radarKeys.has(twinKey(j))) { drop(j, 'כבר מוצגת במתחת לרדאר'); continue; }
     if (twinApplied(j)) { drop(j, 'אותה משרה כבר הוגשה בכתובת אחרת'); continue; }
     const wk = companyKey(j.company);
     if (wk && byKey.has(resolve(wk))) { watched++; if (isVerified(j)) watchedVerified++; }
