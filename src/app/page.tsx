@@ -22,7 +22,7 @@ import { loadApplied, priorApplication } from '@/lib/priorApplication';
 import { DAILY_TARGET, RECRUITERS_ONLY, bucketOf, eligible, fetchPool, israelDayStart, type ReachContact } from '@/lib/wideReach';
 import { loadJobConnect } from '@/lib/jobConnect';
 import { internalApplied } from '@/lib/internalApplied';
-import { goldReadyCount } from '@/lib/goldCount';
+import { goldBlue } from '@/lib/goldCount';
 import { friendsCount, foundCompaniesCount } from '@/lib/friends';
 import { warmTodayCount } from '@/lib/warmCount';
 import { loadClients, isAcceptedWaiting } from '@/lib/clients';
@@ -98,8 +98,8 @@ export default async function Dashboard({
   // כמה פניות רחבות נשארו להיום. ראה src/lib/wideReach.
   // 30.11.2026: הספירה מגיעה מאותה רשימת לקוחות שהמסך מציג (isAcceptedWaiting), ולא משאילתה נפרדת. שאילתה נפרדת ספרה מי שאישר לפני יותר מ-30 יום והמסך לא הראה אותו, והאריח אמר 1 מול מסך ריק.
   // 30.11.2026, שאול: "כל העמודים צריכים להיטען תוך שתי שניות". כל קריאה אל המסד עולה זמן רשת, והן רצו אחת אחרי השנייה. כל מה שלא תלוי באחר רץ עכשיו יחד.
-  const [goldReady, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool, friendsN, foundN] = await Promise.all([
-    goldReadyCount(sb),
+  const [goldBlueRes, warmToday, cl, connectRes, jobConnect, radarOpen, dupPool, internalN, reachPool, friendsN, foundN] = await Promise.all([
+    goldBlue(sb),
     warmTodayCount(sb),
     loadClients(sb),
     sb.from('gold_recruiters').select('id', { count: 'exact', head: true }).is('contacted_at', null).is('skipped_at', null),
@@ -117,6 +117,8 @@ export default async function Dashboard({
     friendsCount(sb),
     foundCompaniesCount(sb),
   ]);
+  const goldReady: number | null = goldBlueRes ? goldBlueRes.n : null;
+  const goldPostingKeys = goldBlueRes?.postingKeys ?? new Set<string>();
   const connectWaiting = connectRes.count;
   const reachEligible = ((reachPool.data ?? []) as unknown as ReachContact[])
     .filter((c) => eligible(c) && (!RECRUITERS_ONLY || bucketOf(c.title) === 'recruiter')).length;
@@ -208,6 +210,8 @@ export default async function Dashboard({
     return [...merged.entries()]
       // מה שפתוח במתחת לרדאר לא מוצג כאן, על כל עותקיו.
       .filter(([k]) => !radarKeys.has(k))
+      // 13.12.2026, שאול: משרה שמוצגת בחברות זהב לא מוצגת כאן. אותו חישוב של המסך (goldBlue).
+      .filter(([k]) => !goldPostingKeys.has(k))
       .map(([, list]) => list)
       .filter((list) => !list.some((m) => appliedIds.has(m.jobs.id)))
       .map((list) => {
