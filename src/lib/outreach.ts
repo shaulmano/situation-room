@@ -470,7 +470,7 @@ export function inviteMessage(opts: {
  * הנמען כבר חבר, ולכן אין "Thanks for connecting" (זה של מי שאישר זה עתה). טיוטה בלבד: שום דבר לא נשלח בשמו.
  * מגייס: "אם יש אצלכם משהו פתוח". כל אחד אחר: "אם אתה שומע על משהו". שם החברה נכנס רק כשהוא ידוע.
  */
-export function friendMessage(opts: { contactName: string; title?: string | null; company?: string | null }): string {
+export function friendMessage(opts: { contactName: string; title?: string | null; company?: string | null; job?: string | null }): string {
   const recruiter = isRecruiter(opts.title);
   const co = (opts.company ?? '').trim();
   return [
@@ -479,7 +479,9 @@ export function friendMessage(opts: { contactName: string; title?: string | null
     'I hope you are doing well. I am looking for my next role: project, program or release management, or QA leadership, '
       + 'in enterprise SaaS and cybersecurity. Most recently I was QA Manager, Program Operations at Qmarkets.',
     '',
-    recruiter
+    opts.job && co
+      ? `I saw that ${co} has an open ${opts.job.trim()} position, and it looks like a close fit for my background. If you can pass my CV along or point me to the right person, I would be grateful.`
+      : recruiter
       ? `If there is an open position${co ? ` at ${co}` : ' on your side'} that could fit, I would be glad to hear about it.`
       : `If there is an open position${co ? ` at ${co}` : ''} that could fit, or you happen to hear of one, I would appreciate you keeping me in mind.`,
     '',

@@ -4,7 +4,8 @@ import FriendsView from '@/components/FriendsView';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams?: { found?: string } }) {
+  const focus = searchParams?.found === '1';
   const sb = serverClient();
   const { rows, error, checks } = await loadFriends(sb);
   const foundAll = foundCompanies(rows, checks ?? []);
@@ -37,9 +38,9 @@ export default async function Page() {
   }
   return (
     <>
-      <div className="hx-top"><h1>החברים שלי בלינקדאין</h1><span className="mut">{rows.length} חברים, לפי תחום החברה שבה הם עובדים</span></div>
+      <div className="hx-top"><h1>{focus ? 'משרות בחברות של חברים' : 'החברים שלי בלינקדאין'}</h1><span className="mut">{focus ? 'חברות שנמצאה בהן משרה מתאימה וחברים שעוד לא כתבת להם. מהחדש לישן' : `${rows.length} חברים, לפי תחום החברה שבה הם עובדים`}</span></div>
       {error && <div className="hx-err">שגיאה בשליפה: {error}</div>}
-      <FriendsView rows={rows} found={found} where={where} skipped={dismissedCompanies(checks ?? [])} />
+      <FriendsView rows={rows} found={found} where={where} skipped={dismissedCompanies(checks ?? [])} focus={focus} />
     </>
   );
 }

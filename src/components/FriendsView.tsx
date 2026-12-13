@@ -8,7 +8,7 @@ import { friendMessage, cvFileName } from '@/lib/outreach';
 
 const PAGE = 100;
 
-export default function FriendsView({ rows, found = [], where = {}, skipped = [] }: { rows: FriendRow[]; found?: FoundCompany[]; where?: Record<string, { city: string | null; website: string | null }>; skipped?: { key: string; company: string }[] }) {
+export default function FriendsView({ rows, found = [], where = {}, skipped = [], focus = false }: { rows: FriendRow[]; focus?: boolean; found?: FoundCompany[]; where?: Record<string, { city: string | null; website: string | null }>; skipped?: { key: string; company: string }[] }) {
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [applyBusy, setApplyBusy] = useState<string | null>(null);
   async function markApplied(company: string, j: { url: string; title: string }) {
@@ -82,6 +82,11 @@ export default function FriendsView({ rows, found = [], where = {}, skipped = []
     setGone((p) => new Set(p).add(r.id));
   }
   const [sent, setSent] = useState<Set<string>>(new Set());
+  function openFoundMsg(r: FriendRow, jobTitle: string) {
+    const k = 'f:' + r.id;
+    if (openId === k) { setOpenId(null); return; }
+    setText(friendMessage({ contactName: r.name, title: r.title, company: r.company, job: jobTitle })); setOpenId(k); setCopied(false);
+  }
   function openMsg(r: FriendRow) {
     if (openId === r.id) { setOpenId(null); return; }
     setText(friendMessage({ contactName: r.name, title: r.title, company: r.company })); setOpenId(r.id); setCopied(false);
@@ -119,12 +124,36 @@ export default function FriendsView({ rows, found = [], where = {}, skipped = []
     <>
       {found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).length > 0 && (
         <div className="hx-act" style={{ borderInlineStartWidth: 4 }}>
-          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>בדיקה אוטומטית בלילה. לחיצה על "הצג חברים" מסננת את הרשימה לחברה</span></div>
+          <div className="hx-actt"><b>נמצאה משרה מתאימה ב-{found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).length} חברות שיש בהן חברים שעוד לא כתבת להם</b><span>המשימה: לכל חברה, פתח את המשרה ובדוק שהיא מתאימה. אם כן: כתוב לאחד החברים עם קורות חיים, או הגש בעצמך וסמן "הגשתי". אם לא רלוונטית: "סגור הכל". בדיקה אוטומטית בלילה</span></div>
           {found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).map((f) => (
             <div key={f.key} style={{ margin: '8px 0' }}>
               <b>{f.company}</b> <span className="mut">· {f.unsent} חברים שלא כתבת להם מתוך {f.friends}</span>
               <div className="mut"><small>{where[f.key]?.city ? `בישראל: ${where[f.key]!.city} (לפי מאגר החברות). בסיס החברה: לא ידוע` : 'מיקום לא ידוע, לא במאגר החברות'} · {where[f.key]?.website && <><a href={where[f.key]!.website!} target="_blank" rel="noreferrer" title="אתר החברה, בלשונית חדשה">אתר</a> · </>}<a href={`https://www.google.com/search?q=${encodeURIComponent(f.company + ' headquarters Israel office')}`} target="_blank" rel="noreferrer" title="חיפוש בגוגל: איפה המטה ואם יש משרד בישראל">חפש בסיס וסניף</a></small></div>
               {f.jobs.filter((j) => !done[j.url]).slice(0, 8).map((j) => <div key={j.url + j.title}>{j.url ? <a href={j.url} target="_blank" rel="noreferrer" title="פותח את המשרה בלשונית חדשה">{j.title}</a> : j.title} <small className="mut">{j.fit === 'strong' ? '· מתאימה' : '· אולי'}</small>{j.url && (<> <button type="button" className="hx-b" disabled={applyBusy === j.url} title="הגשתי למשרה הזאת: נרשם בהגשות עם החברה והתפקיד" onClick={() => markApplied(f.company, j)}>הגשתי</button></>)}</div>)}{f.jobs.length > 8 && <div className="mut"><small>ועוד {f.jobs.length - 8} משרות</small></div>}
+              {(() => {
+                const fr = rows.filter((r) => r.companyKey === f.key && !r.lastSentAt && !sent.has(r.id))
+                  .sort((a, b) => Number(/recruit|talent|hr\b|people|גיוס|משאבי/i.test(b.title ?? '')) - Number(/recruit|talent|hr\b|people|גיוס|משאבי/i.test(a.title ?? ''))).slice(0, 3);
+                const top = f.jobs.find((j) => !done[j.url]);
+                return fr.length > 0 && top ? (<div style={{ marginTop: 6 }}>
+                  <small className="mut">למי לכתוב (עד שלושה, מגייסים קודם):</small>
+                  {fr.map((r) => (<div key={r.id} style={{ margin: '4px 0' }}>
+                    <b>{r.name}</b> <small className="mut">{r.title}</small>
+                    <div className="hx-acts">
+                      {r.url && <a className="hx-b" href={r.url} target="_blank" rel="noreferrer" title="פותח את הפרופיל בלינקדאין בלשונית חדשה">פתח פרופיל</a>}
+                      <button type="button" className={'hx-b' + (openId === 'f:' + r.id ? ' on' : '')} title="פותח נוסח מוכן שמזכיר את המשרה. שום דבר לא נשלח" onClick={() => openFoundMsg(r, top.title)}>כתוב לו</button>
+                    </div>
+                    {openId === 'f:' + r.id && (<div className="hx-act">
+                      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} dir="ltr" />
+                      <small className="mut">לצרף את הקובץ: <b>{cvFileName()}</b></small>
+                      <div className="hx-acts">
+                        <button type="button" className="hx-b" title="סוגר בלי לשמור שום דבר" onClick={() => setOpenId(null)}>סגור</button>
+                        <button type="button" className="hx-b main" title="מעתיק את ההודעה ללוח" onClick={copy}>{copied ? 'הועתק' : 'העתק'}</button>
+                        <button type="button" className="hx-b" title="מסמן שהודעה נשלחה אליו, כדי שלא תשלח פעמיים" onClick={() => markSent(r)}>שלחתי</button>
+                      </div>
+                    </div>)}
+                  </div>))}
+                </div>) : null;
+              })()}
               <div className="hx-acts"><button type="button" className="hx-b" title="מסנן את הרשימה למטה לחברים בחברה הזאת" onClick={() => { setQ(f.company); setSector(null); setRole(null); setLimit(PAGE); window.scrollTo({ top: document.body.scrollHeight / 3, behavior: 'smooth' }); }}>הצג חברים</button>
                 <button type="button" className="hx-b" disabled={skipBusy === f.key} title="לא מעוניין בחברה הזאת: היא יוצאת מהרשימה הזאת, מהספירה בדף הבית ולא תיבדק שוב. אפשר להחזיר מהשורה שמתחת" onClick={() => dismiss(f.key, true)}>מוותר על החברה</button>
                 <button type="button" className="hx-b" disabled={skipBusy === f.key} title="סוגר את כל המשרות שמוצגות כאן לחברה הזאת ולא יחזרו. משרה חדשה שתימצא בעתיד כן תופיע" onClick={() => closeAll(f)}>סגור הכל</button></div>
@@ -132,6 +161,8 @@ export default function FriendsView({ rows, found = [], where = {}, skipped = []
           ))}
         </div>
       )}
+      {focus && found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).length === 0 && <div className="hx-act">אין כרגע משרה שממתינה. נבדק שוב בלילה.</div>}
+      {focus && <div className="hx-acts"><a className="hx-b" href="/friends" title="כל החברים, לפי תחום ותפקיד">לכל החברים ←</a></div>}
       {Object.values(skip).some(Boolean) && (
         <details className="sub" style={{ margin: '8px 0' }}>
           <summary title="חברות שוויתרת עליהן אחרי שנמצאה בהן משרה">ויתרת על {Object.values(skip).filter(Boolean).length} חברות</summary>
@@ -140,6 +171,7 @@ export default function FriendsView({ rows, found = [], where = {}, skipped = []
           ))}
         </details>
       )}
+      {!focus && (<>
       <p className="sub">
         התחום נגזר מהקטגוריה של החברה במאגר החברות. ל-{rows.length - known} מתוך {rows.length} החברים אין תחום ידוע, כי החברה שלהם לא במאגר או שלא נרשמה להם חברה.
         התפקיד נגזר מהכותרת (מגייסים, HR ומנהלי פיתוח; השאר "אחרים"). לחיצה על שורה בגרף מסננת את הרשימה, ואפשר לשלב תפקיד ותחום. קודם מי שלא נשלח אליו אף פעם, ואחריו מי ששלחת לו הכי מזמן.
@@ -248,6 +280,7 @@ export default function FriendsView({ rows, found = [], where = {}, skipped = []
       {shown.length > limit && (
         <div className="hx-acts"><button type="button" className="hx-b" onClick={() => setLimit(limit + PAGE)}>הצג עוד {Math.min(PAGE, shown.length - limit)}</button></div>
       )}
+      </>)}
     </>
   );
 }

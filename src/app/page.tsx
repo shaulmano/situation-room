@@ -531,7 +531,7 @@ export default async function Dashboard({
         <span className="rt-n">{friendsN ?? '←'}</span>
       </Link>
 
-      <Link className="radar-tile" href="/friends">
+      <Link className="radar-tile" href="/friends?found=1">
         <span className="rt-t">
           <b>משרות בחברות של חברים ←</b>
           <span title="בדיקה אוטומטית בלילה על דפי הקריירה. מוצגות חברות שיש בהן חברים שעוד לא כתבת להם">{foundN === null ? 'נבדק בלילה' : foundN === 0 ? 'עוד לא נמצאה משרה מתאימה' : 'חברות עם משרה מתאימה שנמצאה'}</span>
