@@ -88,8 +88,33 @@ export function dismissedCompanies(checks: any[]): { key: string; company: strin
   return checks.filter((c) => c.dismissed_at).map((c) => ({ key: c.company_key as string, company: c.company as string }));
 }
 
-/** מספר החברות שנמצאה בהן משרה מתאימה, לאריח בדף הבית. הסינון לפי "עוד לא כתבת" נעשה במסך עצמו. */
+/** מה שמוצג בפועל בבלוק "משרה מתאימה": בלי משרות שהוגשו, בלי כפילות כותרת באותה חברה, בלי חברה שנשארה בלי משרות. מקור אחד למסך ולאריח בדף הבית. */
+export async function visibleFound(sb: any, rows: FriendRow[], checks: any[]): Promise<FoundCompany[]> {
+  const foundAll = foundCompanies(rows, checks);
+  const urls = foundAll.flatMap((f) => f.jobs.map((j) => j.url)).filter(Boolean);
+  let applied: string[] = [];
+  if (urls.length) {
+    const { data: js } = await sb.from('jobs').select('id, url').in('url', urls);
+    const ids = (js ?? []).map((j: any) => j.id);
+    if (ids.length) {
+      const { data: ap } = await sb.from('applications').select('job_id').in('job_id', ids);
+      const done = new Set((ap ?? []).map((a: any) => a.job_id));
+      applied = (js ?? []).filter((j: any) => done.has(j.id)).map((j: any) => j.url);
+    }
+  }
+  const appliedSet = new Set(applied);
+  return foundAll
+    .map((f) => {
+      const seen = new Set<string>();
+      return { ...f, jobs: f.jobs.filter((j) => { const k = j.title.trim().toLowerCase(); if (appliedSet.has(j.url) || seen.has(k)) return false; seen.add(k); return true; }) };
+    })
+    .filter((f) => f.jobs.length > 0);
+}
+
+/** מספר החברות שמוצגות בבלוק, באותו חישוב בדיוק של המסך, כדי שהאריח בדף הבית לא יאמר 8 כשהמסך ריק. */
 export async function foundCompaniesCount(sb: any): Promise<number | null> {
-  const { count, error } = await sb.from('company_job_checks').select('company_key', { count: 'exact', head: true }).eq('status', 'found').is('dismissed_at', null);
-  return error ? null : (count ?? 0);
+  try {
+    const { rows, checks } = await loadFriends(sb);
+    return (await visibleFound(sb, rows, checks ?? [])).length;
+  } catch { return null; }
 }

@@ -161,7 +161,7 @@ export default function FriendsView({ rows, found = [], where = {}, skipped = []
           ))}
         </div>
       )}
-      {focus && found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).length === 0 && <div className="hx-act">אין כרגע משרה שממתינה. נבדק שוב בלילה.</div>}
+      {focus && found.filter((f) => !skip[f.key] && !closedCo[f.key] && f.jobs.some((j) => !done[j.url])).length === 0 && <div className="hx-act">אין כרגע משרה שממתינה. משרות שסגרת או הגשת אליהן יוצאות מהרשימה, והבדיקה רצה שוב בלילה.</div>}
       {focus && <div className="hx-acts"><a className="hx-b" href="/friends" title="כל החברים, לפי תחום ותפקיד">לכל החברים ←</a></div>}
       {Object.values(skip).some(Boolean) && (
         <details className="sub" style={{ margin: '8px 0' }}>
