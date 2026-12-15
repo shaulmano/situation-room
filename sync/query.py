@@ -36,6 +36,10 @@ def main():
             raise SystemExit(f"read-only: {word} is not allowed here")
 
     rows = sql(query)
+    if isinstance(rows, dict):
+        # תשובה שאינה רשימת שורות: מדפיסים אותה כמו שהיא ולא נופלים ב-KeyError
+        summary("unexpected response: " + str(rows)[:500])
+        return
     if not rows:
         summary("no rows")
         return
