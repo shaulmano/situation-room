@@ -252,14 +252,20 @@ def main():
     # 15.12.2026: דחייה שלא הותאמה להגשה אחת בוודאות נשמרת ומוצגת במסך
     # ההגשות, כדי ששאול יראה אותה ולא רק היומן. המפתח נגזר מהמייל, וכתיבה
     # חוזרת על אותו חלון אינה מכפילה. מי שכבר טופל (dismissed_at) לא חוזר.
+    # **פקודה אחת לכולן.** כתיבה בלולאה, פקודה לכל שורה, נתקעה על ריצה של
+    # 30 יום (15.12.2026): כל קריאה ל-API של Supabase לוקחת זמן, ועשרים
+    # קריאות רצופות חרגו מכל סבלנות סבירה.
+    rows = []
     for r, why in miss:
         key = hashlib.md5(('%s|%s|%s' % (r['sender'], r['subject'], r['at'][:10]))
                           .encode('utf-8')).hexdigest()
+        rows.append('(%s, %s, %s, %s, %s, %s)'
+                    % (q(key), q(r['company']), q(r['role']), q(r['subject']),
+                       q(r['at']), q(why)))
+    if rows:
         sql("insert into rejection_unmatched (id, company, role, subject, "
-            "rejected_at, reason) values (%s, %s, %s, %s, %s, %s) "
-            "on conflict (id) do nothing"
-            % (q(key), q(r['company']), q(r['role']), q(r['subject']),
-               q(r['at']), q(why)))
+            "rejected_at, reason) values %s on conflict (id) do nothing"
+            % ', '.join(rows))
     print('unmatched kept for the screen: %d' % len(miss))
     for r, a, why in hit:
         sql("update applications set status = 'rejected', "
