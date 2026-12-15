@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { serverClient } from '@/lib/server';
 import AppStep from '@/components/AppStep';
 import JobContacts from '@/components/JobContacts';
+import RejectionMisses from '@/components/RejectionMisses';
 import { companyKey, contactsByCompanyKeys, type WarmContact } from '@/lib/contacts';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,28 @@ export default async function Applications({
     .order('sent_at', { ascending: false });
 
   const all = (data ?? []) as any[];
+
+  // 15.12.2026: דחיות מהמייל שלא הותאמו להגשה אחת בוודאות. 30 ימים, מהחדש לישן.
+  // שגיאת שליפה (למשל המיגרציה עוד לא רצה) לא מפילה את המסך.
+  const WHY: Record<string, string> = {
+    'no company': 'לא זוהה שם חברה במייל',
+    'company not in applications': 'החברה לא ברשימת ההגשות',
+  };
+  const { data: missData } = await serverClient()
+    .from('rejection_unmatched')
+    .select('id, company, role, rejected_at, reason')
+    .is('dismissed_at', null)
+    .gte('rejected_at', new Date(Date.now() - 30 * 864e5).toISOString())
+    .order('rejected_at', { ascending: false })
+    .limit(100);
+  const misses = ((missData ?? []) as any[]).map((m) => ({
+    id: m.id as string, company: m.company as string | null, role: m.role as string | null,
+    at: m.rejected_at as string | null,
+    why: WHY[m.reason as string]
+      ?? ((m.reason as string)?.startsWith('company matches') ? 'כמה הגשות באותה חברה והתפקיד לא הכריע'
+        : (m.reason as string) === 'two applications with the same title' ? 'שתי הגשות לאותו תפקיד באותה חברה'
+        : (m.reason as string) ?? ''),
+  }));
 
   // The dashboard tiles link here with the cut they counted, so arriving from a
   // tile lands on those rows rather than on all 161.
@@ -169,6 +192,8 @@ export default async function Applications({
         <h2>הגשות</h2>
         {filtered && <Link className="more" href="/applications">הצג הכל ←</Link>}
       </div>
+
+      <RejectionMisses items={misses} />
 
       {filtered && (
         <p className="screen-note">

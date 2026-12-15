@@ -101,6 +101,11 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: python sync/migrate.py supabase/migrations/0089_rejection_push_marker.sql
+      - name: Apply the unmatched-rejections migration
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: python sync/migrate.py supabase/migrations/0111_rejection_unmatched.sql
 
       - name: Mark the applications that were rejected
         id: sweep

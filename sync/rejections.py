@@ -28,6 +28,7 @@ Sidelines" היה **דחייה**, ואותו נושא בדיוק משמש גם �
     python sync/rejections.py --days 120  # חלון אחר, ברירת המחדל 60
 """
 import email
+import hashlib
 import imaplib
 import os
 import re
@@ -248,6 +249,18 @@ def main():
         print()
         print('dry run. nothing written. add --write to record.')
         return
+    # 15.12.2026: דחייה שלא הותאמה להגשה אחת בוודאות נשמרת ומוצגת במסך
+    # ההגשות, כדי ששאול יראה אותה ולא רק היומן. המפתח נגזר מהמייל, וכתיבה
+    # חוזרת על אותו חלון אינה מכפילה. מי שכבר טופל (dismissed_at) לא חוזר.
+    for r, why in miss:
+        key = hashlib.md5(('%s|%s|%s' % (r['sender'], r['subject'], r['at'][:10]))
+                          .encode('utf-8')).hexdigest()
+        sql("insert into rejection_unmatched (id, company, role, subject, "
+            "rejected_at, reason) values (%s, %s, %s, %s, %s, %s) "
+            "on conflict (id) do nothing"
+            % (q(key), q(r['company']), q(r['role']), q(r['subject']),
+               q(r['at']), q(why)))
+    print('unmatched kept for the screen: %d' % len(miss))
     for r, a, why in hit:
         sql("update applications set status = 'rejected', "
             "rejected_marked_at = now(), "
