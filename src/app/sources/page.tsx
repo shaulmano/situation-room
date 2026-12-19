@@ -40,6 +40,17 @@ const KNOWN: [string, string, string][] = [
   ['secretjobs', 'SecretJobs',  'SecretJobs'],
 ];
 
+// מקורות שהוצאו מהסריקה המתוזמנת בכוונה. בלי הרשימה הזאת הם הוצגו כ"שקט"
+// ונראו שבורים. הסיבה מוצגת בשורה, כדי שאף אחד לא יחפש תקלה שאין.
+// 15.11 AllJobs ו-20.11 דרושים ומלם תים: בבקשת שאול. SecretJobs: חסום לסריקה
+// בענן ונסרק רק מקומית. עדכון: כשמחזירים מקור לסריקה, מוחקים אותו מכאן.
+const NOT_SCHEDULED: Record<string, string> = {
+  alljobs: 'הוצא מהסריקה (15.11)',
+  drushim: 'הוצא מהסריקה (20.11)',
+  malamteam: 'חסום לסריקה (אתגר JavaScript)',
+  secretjobs: 'חסום בענן, סריקה מקומית בלבד',
+};
+
 const RANGES: [string, string, number][] = [
   ['1', 'היום', 1],
   ['7', 'שבוע', 7],
@@ -159,16 +170,19 @@ export default async function Sources({
           const state = n > 0 ? ['מביא', 'ok']
             : a?.failed ? ['כשל בסריקה', 'crit']
             : a ? ['נסרק, אין תוצאות', 'warn']
-            : ['שקט', 'mute'];
+            : NOT_SCHEDULED[id] ? ['לא נסרק', 'mute']
+            : ['אין חדש', 'mute'];
 
           // Two clocks on one line, each saying which it is. The scan tally can
           // be six days old while the arrivals are from this morning.
           const detail = [
             got ? `${n} נכנסו · אחרונה ${short(got.last)}` : 'לא נכנסה משרה',
-            a
+            ...(NOT_SCHEDULED[id] && !a ? [NOT_SCHEDULED[id]] : []),
+            NOT_SCHEDULED[id] && !a ? null
+            : a
               ? `סריקה ${short(a.last!)}: ${a.raw.toLocaleString()} גולמי → ${a.on} על המטרה${a.reason ? ` · ${a.reason}` : ''}`
               : 'לא נסרק ידנית בטווח',
-          ].join('  |  ');
+          ].filter(Boolean).join('  |  ');
 
           const href = `/jobs?days=${key === 'all' ? 3650 : key}&source=${encodeURIComponent(jobSource)}`;
           return (
