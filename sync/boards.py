@@ -226,7 +226,15 @@ def cmd_read(limit=60):
             sql("update boards set last_read_at = now(), last_ok = false "
                 "where id = %s" % q(b['id']))
             continue
-        rows = comeet_positions(html) or greenhouse_positions(html)
+        try:
+            rows = comeet_positions(html) or greenhouse_positions(html)
+        except Exception as e:
+            # 22.12.2026: פסק זמן בבקשה אחת ל-API של Comeet הפיל את כל
+            # הקריאה, כולל 35 הלוחות הקיימים. לוח אחד שנכשל לא עוצר את השאר.
+            say('  %-28s positions failed: %s' % (b['company'][:28], str(e)[:80]))
+            sql("update boards set last_read_at = now(), last_ok = false "
+                "where id = %s" % q(b['id']))
+            continue
         kept = 0
         for r in rows:
             role = role_of(r['title'])
