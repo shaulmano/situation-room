@@ -15,7 +15,7 @@ import { useRouter } from 'next/navigation';
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
 export default function Dismiss(
-  { id, ids, noRefresh }: { id: string; ids?: string[]; noRefresh?: boolean },
+  { id, ids, noRefresh, label }: { id: string; ids?: string[]; noRefresh?: boolean; label?: string },
 ) {
   const router = useRouter();
   const [gone, setGone] = useState(false);
@@ -65,11 +65,11 @@ export default function Dismiss(
 
   return (
     <button
-      type="button" className="dismiss" onClick={hide}
+      type="button" className={label ? 'cn-b' : 'dismiss'} onClick={hide}
       disabled={gone} title="הסתר — לא רלוונטית"
       aria-label="הסתר משרה"
     >
-      ✕
+      {label ?? '✕'}
     </button>
   );
 }

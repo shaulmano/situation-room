@@ -46,7 +46,6 @@ export default async function Experiment() {
             <div className="row" key={j.id}>
               <div className="rowtop">
                 <a className="title" href={j.url} target="_blank" rel="noreferrer">{j.title}</a>
-                <Dismiss id={j.id} />
               </div>
               <div className="meta">
                 {j.company && <b>{j.company}</b>}
@@ -60,6 +59,7 @@ export default async function Experiment() {
                 <MarkApplied id={j.id} />
                 <MarkApplied id={j.id} internal />
                 <MarkClosed id={j.id} />
+                <Dismiss id={j.id} label="מוותר" />
               </div>
             </div>
           );
