@@ -1,6 +1,6 @@
 import { loadBlacklist } from '@/lib/blacklist';
 import { companyKey } from '@/lib/contacts';
-import { postingKey } from '@/lib/dedupe';
+import { postingKey, reqNumber } from '@/lib/dedupe';
 
 /**
  * רשימת הלקוחות של ה-CRM: אנשי קשר ומגייסים, החברה שלהם, והמשרות בחברה.
@@ -30,6 +30,8 @@ export type ClientJob = {
   posted: string | null;
   /** הוגשה כבר משרה באותה חברה ובאותה כותרת (עותק אחר של אותה מודעה): תאריך ההגשה. סימון לקריאה בלבד, כמו במסכים האחרים. */
   priorApplied: string | null;
+  /** ההגשה הקודמת נושאת אותו מספר דרישה בכותרת (באותה חברה): פורסמה מחדש, לא רק "כנראה". */
+  priorSame: boolean;
   /** ויתרת (לא מגיש) על משרה באותה חברה ובאותה כותרת, מלוח אחר. מסומן ולא מוסתר. */
   priorDismissed: boolean;
   /** נמצאה בחברה של מגייסת שביקשו ממנה חברות (sync/requested_jobs.py). */
@@ -137,9 +139,12 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
     // אותה חברה ואותה כותרת כבר הוגשה (מודעה שהגיעה מלוח אחר בכתובת אחרת). מסומנת ולא מוסתרת: ההחלטה שלו.
     const appliedPosting = new Map<string, string>();
     const appliedIds = new Set<string>();
+    const appliedReq = new Map<string, string>();
     for (const a of apps as any[]) {
       if (a.job_id) appliedIds.add(a.job_id);
       if (a.jobs?.company && a.jobs?.title) appliedPosting.set(postingKey(a.jobs.company, a.jobs.title), a.sent_at ?? '');
+      const rn = reqNumber(a.jobs?.title); const ck = keyOf(a.jobs?.company);
+      if (rn && ck) appliedReq.set(ck + '|' + rn, a.sent_at ?? '');
     }
     const put = (j: any, applied: boolean, status?: string | null, stage?: string | null, sentAt?: string | null, appId?: string | null, note?: string | null, followupAt?: string | null, internal = false, alsoDirect = false) => {
       if (!j?.id) return;
@@ -159,7 +164,7 @@ export async function loadClients(sb: any): Promise<{ clients: Client[]; orphans
       if (!prev || st > prev.stage) {
         m.set(dk, {
           id: j.id, dk, viaRequest: !!j.via_request, posterName: j.recruiter_name ?? null, posterUrl: j.recruiter_url ?? null, seenAt: j.first_seen ?? null, posted: j.posted ?? null, location: j.location ?? null,
-          priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? null) : null, priorDismissed: !applied && !appliedIds.has(j.id) && dismissedPosting.has(postingKey(j.company, j.title)), title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
+          priorApplied: !applied && !appliedIds.has(j.id) ? (appliedPosting.get(postingKey(j.company, j.title)) ?? (reqNumber(j.title) ? appliedReq.get(keyOf(j.company) + '|' + reqNumber(j.title)) ?? null : null)) : null, priorSame: !applied && !appliedIds.has(j.id) && !!reqNumber(j.title) && appliedReq.has(keyOf(j.company) + '|' + reqNumber(j.title)), priorDismissed: !applied && !appliedIds.has(j.id) && dismissedPosting.has(postingKey(j.company, j.title)), title: j.title, company: j.company, url: j.url ?? null, applied, stage: st,
           appliedDays: applied && sentAt ? Math.max(0, Math.round((Date.now() - new Date(sentAt).getTime()) / 864e5)) : null,
           alsoDirect: applied && alsoDirect, viaInternal: applied && internal, appliedAt: applied ? (sentAt ?? null) : null, followupAt: applied ? (followupAt ?? null) : null,
           silent: applied && status === 'silent', appId: appId ?? null, closed, closeReason,

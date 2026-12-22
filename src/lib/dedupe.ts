@@ -16,6 +16,17 @@ export function titleKey(title?: string | null): string {
     .replace(/\s+/g, ' ');
 }
 
+/**
+ * מספר דרישה בסוף הכותרת, בסוגריים: "Healthcare Technology Project Manager (38478)".
+ * 22.12.2026. מרטנס מפרסמת מחדש את אותה דרישה בלינקדאין במזהה חדש כל כמה ימים
+ * (37620 הופיעה שש פעמים), והמספר הוא מה שמוכיח שזאת אותה משרה.
+ * חמש עד שש ספרות בלבד, כדי ש"(2026)" או "(24)" לא ייקראו כמספר דרישה.
+ */
+export function reqNumber(title?: string | null): string | null {
+  const m = (title ?? '').match(/\((\d{5,6})\)\s*$/);
+  return m ? m[1] : null;
+}
+
 export function postingKey(company?: string | null, title?: string | null): string {
   return `${companyKey(company)}|${titleKey(title)}`;
 }
