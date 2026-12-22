@@ -23,6 +23,7 @@ const GROUPS: { title: string; items: { href: string; label: string; tip: string
   { title: 'משרות', items: [
     { href: '/jobs', label: 'כל המשרות', tip: 'ארכיון כל המשרות שנסרקו, עם סינון לפי מקור' },
     { href: '/applications', label: 'הגשות', tip: 'כל המשרות שהגשת אליהן והסטטוס שלהן' },
+    { href: '/experiment', label: 'ניסוי', tip: 'משרות בתוליות שהניסוי מצא לראשונה, בלי משרות שהוגשו או שוויתרת עליהן' },
     { href: '/radar', label: 'מתחת לרדאר', tip: 'משרות שנמצאו בחיפוש בוליאני בגוגל' },
     { href: '/gold', label: 'חברות זהב', tip: 'חברות יעד, אנשי גיוס ומשרות מאומתות' },
     { href: '/blacklist', label: 'רשימה שחורה', tip: 'חברות שביקשת לא לקבל מהן משרות. אפשר להחזיר כל אחת להצגה' },

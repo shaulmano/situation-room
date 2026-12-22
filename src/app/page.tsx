@@ -26,6 +26,7 @@ import { goldBlue } from '@/lib/goldCount';
 import { friendsCount, foundCompaniesCount } from '@/lib/friends';
 import { warmTodayCount } from '@/lib/warmCount';
 import { loadClients, isAcceptedWaiting } from '@/lib/clients';
+import { loadExperiment } from '@/lib/experiment';
 
 export const dynamic = 'force-dynamic';
 
@@ -157,6 +158,7 @@ export default async function Dashboard({
   const radarRows = (radarOpen.data ?? []).filter((j: any) => !appliedIds.has(j.id) && !isBlacklisted(blAll, j.company));
   const radarKeys = new Set(radarRows.map((j: any) => postingKey(j.company, j.title)));
   const radarCount = radarRows.length;
+  const experimentCount = (await loadExperiment(sb, applied)).rows.length;
 
   /**
    * כל מה שפתוח על הלוח, לצורך בדיקת כפילות בלבד.
@@ -564,6 +566,14 @@ export default async function Dashboard({
           <span className="rt-col"><span className="rt-n">{Math.min(jobConnect.left, jobConnect.rows.length)}</span><small>לפי משרה</small></span>
           <span className="rt-col"><span className="rt-n">{connectWaiting ?? 0}</span><small>נמצאו</small></span>
         </span>
+      </Link>
+
+      <Link className="radar-tile" href="/experiment">
+        <span className="rt-t">
+          <b>ניסוי ←</b>
+          <span>משרות בתוליות שהניסוי מצא לראשונה, בלי הוגשו וויתרתי</span>
+        </span>
+        <span className="rt-n">{experimentCount}</span>
       </Link>
 
       <Link className="radar-tile" href="/radar">
