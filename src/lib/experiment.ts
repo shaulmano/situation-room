@@ -30,7 +30,8 @@ export async function loadExperiment(sb: any, loaded?: { rows: any[]; idx: any }
   const appliedIds = new Set(ap.rows.map((a: any) => a.job_id).filter(Boolean));
   const bl = await loadBlacklist(sb);
   const rows = ((data ?? []) as ExperimentJob[]).filter(
-    (j) => !appliedIds.has(j.id) && !isBlacklisted(bl, j.company) && !priorApplication(ap.idx, j),
+    (j) => !appliedIds.has(j.id) && !isBlacklisted(bl, j.company) && !priorApplication(ap.idx, j)?.exact,
+    // הגשה לאותה חברה בתפקיד אחר היא ידיעה ולא סיבה להסתיר: זאת משרה אחרת.
   );
   return { rows, error: error?.message ?? null, idx: ap.idx };
 }
